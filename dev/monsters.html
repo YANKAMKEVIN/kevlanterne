@@ -1,0 +1,14 @@
+<!doctype html><html><body style="margin:0;background:#1a1512">
+<div id="g" style="display:grid;grid-template-columns:repeat(8,220px);gap:6px;padding:6px"></div>
+<script type="module">
+import { monsterCanvas } from '../src/render/monsterArt.ts';
+import { MONSTERS } from '../src/data/monsters.ts';
+const g = document.getElementById('g');
+for (const id of Object.keys(MONSTERS)) {
+  const d = document.createElement('div');
+  d.style.cssText='background:radial-gradient(#3a2e24,#0d0a08);color:#ccc;font:12px sans-serif;text-align:center';
+  const c = monsterCanvas(id); c.style.width='220px'; c.style.height='220px';
+  d.appendChild(c); d.append(id); g.appendChild(d);
+}
+document.body.dataset.ready='1';
+</script></body></html>

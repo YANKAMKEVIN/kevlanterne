@@ -1,0 +1,10 @@
+{
+  "name": "Lanterne Noire",
+  "short_name": "Lanterne",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0b0a0d",
+  "theme_color": "#0b0a0d",
+  "lang": "fr"
+}

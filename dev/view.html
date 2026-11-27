@@ -1,0 +1,22 @@
+<!doctype html><html><body style="margin:0;background:#000;overflow:hidden">
+<canvas id="c" style="width:100vw;height:100vh;display:block"></canvas>
+<script type="module">
+import { DungeonView } from '../src/render/dungeonView.ts';
+import { resolveQuality } from '../src/render/quality.ts';
+import { newGame } from '../src/core/state.ts';
+import { enterFloor, here } from '../src/core/explore.ts';
+const q = new URLSearchParams(location.search);
+const s = newGame({ seed: 1, party: [{cls:'lame',name:'A'},{cls:'gardien',name:'B'},{cls:'lumen',name:'C'},{cls:'arcaniste',name:'D'}] });
+const fl = +(q.get('floor') ?? 1);
+enterFloor(s, fl, q.get('x') ? { x: +q.get('x'), y: +q.get('y'), dir: +(q.get('dir') ?? 0) } : undefined);
+const v = new DungeonView(document.getElementById('c'), resolveQuality('haute'));
+v.resize(innerWidth, innerHeight);
+const h = here(s);
+v.sync(s, h.f);
+v.setPose(h.x, h.y, h.dir, false);
+v.setLight(+(q.get('light') ?? 1), false);
+if (q.get('foes')) v.showFoes(q.get('foes').split(',').map((id, i) => ({ key: 'f'+i, id, row: i < 2 ? 'front' : 'back' })));
+let t = performance.now();
+function loop(now) { v.frame(Math.min(0.05, (now - t) / 1000)); t = now; requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+</script></body></html>

@@ -1,0 +1,7 @@
+Direction artistique de « Lanterne Noire » (à respecter pour chaque image) :
+peinture numérique de fantasy sombre, façon illustration de jeu de rôle des années 2000 repeinte à la main,
+clair-obscur très marqué : la seule vraie source de lumière est une flamme de lanterne ambrée (#f2b45a, #ffb347),
+ombres d’un noir chaud (#0b0a0d), pierre humide, sel cristallisé, brume. Palette restreinte : noir chaud,
+or de lanterne, et la couleur de zone (bleu sel #8fd6ff, vert spectral #5ef0c0, orange fonderie #ff9a3a,
+violet jardin #c58cff). Pas de texte, pas de logo, pas de cadre, pas de signature. Composition lisible
+même en petit, sujet centré, beaucoup d’espace sombre autour pour l’interface.
