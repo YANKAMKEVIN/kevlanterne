@@ -4,69 +4,11 @@
  * rechargement, partie complète jouée par le bot, Abîme, et version mobile.
  * Captures dans e2e/out/.
  */
-import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
+import { checks } from './checks.mjs';
+import { check, createGame, fail, failureCount, finishBattle, LAUNCH, newPage, OUT, screen, startServer, state, waitServer } from './lib.mjs';
 
-const PORT = Number(process.env.E2E_PORT) || 4173;
-const BASE = `http://localhost:${PORT}/`;
-const OUT = new URL('./out/', import.meta.url).pathname;
-mkdirSync(OUT, { recursive: true });
-
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'pipe' });
-const stop = () => server.kill('SIGTERM');
-process.on('exit', stop);
-
-async function waitServer() {
-  for (let i = 0; i < 60; i++) {
-    try {
-      const r = await fetch(BASE);
-      if (r.ok) return;
-    } catch {
-      /* pas encore prêt */
-    }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw new Error('Serveur de prévisualisation injoignable');
-}
-
-let failures = 0;
-const check = (ok, msg) => {
-  console.log(`${ok ? '✓' : '✗'} ${msg}`);
-  if (!ok) failures++;
-};
-
-async function newPage(browser, opts) {
-  const ctx = await browser.newContext(opts);
-  const page = await ctx.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  page.on('dialog', (d) => d.accept());
-  return { ctx, page, errors };
-}
-
-const screen = (page) => page.evaluate(() => window.__kevlanterne.screen());
-const state = (page) => page.evaluate(() => window.__kevlanterne.state());
-
-async function createGame(page) {
-  await page.goto(BASE);
-  await page.waitForSelector('[data-btn=new]');
-  await page.click('[data-btn=new]');
-  await page.click('[data-slot="0"]');
-  await page.waitForSelector('[data-btn=start]');
-  await page.click('[data-cls=rodeuse]');
-  await page.click('[data-btn=start]');
-  for (let i = 0; i < 4; i++) await page.click('[data-btn=story-next]');
-  await page.waitForSelector('[data-place=puits]');
-}
-
-/** Termine un combat en cours en mode automatique. */
-async function finishBattle(page) {
-  await page.click('.cmd .btn:has-text("Tout auto")');
-  await page.waitForSelector('[data-btn=results-ok]', { timeout: 60000 });
-  await page.click('[data-btn=results-ok]');
-}
+const stop = startServer();
 
 async function desktop(browser) {
   const { ctx, page, errors } = await newPage(browser, { viewport: { width: 1600, height: 900 } });
@@ -211,15 +153,20 @@ async function mobile(browser) {
 
 try {
   await waitServer();
-  const browser = await chromium.launch();
-  await desktop(browser);
-  await mobile(browser);
+  const browser = await chromium.launch(LAUNCH);
+  // E2E_ONLY=checks : seulement les vérifications ciblées (itération locale rapide)
+  if (process.env.E2E_ONLY !== 'checks') {
+    await desktop(browser);
+    await mobile(browser);
+  }
+  await checks(browser);
   await browser.close();
 } catch (e) {
   console.error(e);
-  failures++;
+  fail();
 } finally {
   stop();
 }
+const failures = failureCount();
 console.log(failures ? `\n${failures} échec(s)` : '\nParcours de bout en bout : tout est vert.');
 process.exit(failures ? 1 : 0);
