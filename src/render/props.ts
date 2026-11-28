@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { glowTexture } from './textures';
+import { basicMat, markShared, spriteMat, stdMat } from './shared';
+import { glowTexture } from './texKit';
 
 /** Petites pièces de décor et objets interactifs, construits une fois puis clonés. */
 export const H = 1.2;
@@ -8,20 +9,20 @@ const glowCache = new Map<string, THREE.Texture>();
 export function glow(color: string): THREE.Texture {
   let t = glowCache.get(color);
   if (!t) {
-    t = glowTexture(color);
+    t = markShared(glowTexture(color));
     glowCache.set(color, t);
   }
   return t;
 }
 
 export function glowSprite(color: string, size: number, opacity = 0.9): THREE.Sprite {
-  const m = new THREE.SpriteMaterial({ map: glow(color), color: '#ffffff', transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending });
+  const m = spriteMat({ map: glow(color), color: '#ffffff', transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending });
   const s = new THREE.Sprite(m);
   s.scale.set(size, size, 1);
   return s;
 }
 
-const std = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.1, ...extra });
+const std = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) => stdMat({ color, roughness: 0.75, metalness: 0.1, ...extra });
 
 export function chestMesh(open: boolean, special: boolean): THREE.Group {
   const g = new THREE.Group();
@@ -81,7 +82,7 @@ export function fountainMesh(active: boolean): THREE.Group {
   g.add(basin);
   const water = new THREE.Mesh(
     new THREE.CircleGeometry(0.41, 20),
-    new THREE.MeshStandardMaterial({ color: active ? '#6fe0ff' : '#2f3a40', emissive: active ? '#1d8fb0' : '#000000', emissiveIntensity: 0.9, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.85 }),
+    stdMat({ color: active ? '#6fe0ff' : '#2f3a40', emissive: active ? '#1d8fb0' : '#000000', emissiveIntensity: 0.9, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.85 }),
   );
   water.rotation.x = -Math.PI / 2;
   water.position.y = 0.18;
@@ -106,7 +107,7 @@ export function stairsMesh(down: boolean, wallMat: THREE.Material): THREE.Group 
       step.position.set(0, -0.06 - 0.13 * i, 0.42 - i * 0.17);
       g.add(step);
     }
-    const pit = new THREE.Mesh(new THREE.BoxGeometry(1, 0.02, 1), new THREE.MeshBasicMaterial({ color: '#000000' }));
+    const pit = new THREE.Mesh(new THREE.BoxGeometry(1, 0.02, 1), basicMat({ color: '#000000' }));
     pit.position.y = -0.85;
     g.add(pit);
     const light = glowSprite('#ffb347', 1.1, 0.25);
@@ -156,7 +157,7 @@ export function doorMesh(tex: THREE.Texture, locked: boolean): THREE.Group {
   g.add(lintel);
   const pivot = new THREE.Group();
   pivot.position.set(-0.43, 0, 0);
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(0.86, H - 0.14, 0.06), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, color: locked ? '#b8b0a8' : '#ffffff' }));
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(0.86, H - 0.14, 0.06), stdMat({ map: tex, roughness: 0.8, color: locked ? '#b8b0a8' : '#ffffff' }));
   slab.position.set(0.43, (H - 0.14) / 2, 0);
   pivot.add(slab);
   if (locked) {
@@ -190,11 +191,11 @@ export function leverMesh(down: boolean): THREE.Group {
 
 export function padMesh(color: string): THREE.Group {
   const g = new THREE.Group();
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.025, 6, 32), new THREE.MeshBasicMaterial({ color }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.025, 6, 32), basicMat({ color }));
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.02;
   g.add(ring);
-  const inner = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.015, 6, 24), new THREE.MeshBasicMaterial({ color }));
+  const inner = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.015, 6, 24), basicMat({ color }));
   inner.rotation.x = -Math.PI / 2;
   inner.position.y = 0.02;
   g.add(inner);
@@ -250,7 +251,7 @@ export function trapMesh(): THREE.Group {
 }
 
 export function runeMesh(color: string): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.36, 6), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.25, side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.36, 6), basicMat({ color, transparent: true, opacity: 0.25, side: THREE.DoubleSide }));
   m.rotation.x = -Math.PI / 2;
   m.position.y = 0.012;
   return m;
@@ -261,7 +262,7 @@ export function decorMesh(zone: number, color: string, seed: number): THREE.Grou
   const g = new THREE.Group();
   const r = (k: number) => ((Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1;
   if (zone === 1 || zone === 5) {
-    const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.9, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.9 });
+    const mat = stdMat({ color, emissive: color, emissiveIntensity: 0.9, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.9 });
     for (let i = 0; i < 4; i++) {
       const h = 0.12 + r(i) * 0.25;
       const c = new THREE.Mesh(new THREE.ConeGeometry(0.035 + r(i + 9) * 0.03, h, 5), mat);
@@ -295,7 +296,7 @@ export function decorMesh(zone: number, color: string, seed: number): THREE.Grou
     g.add(f);
     g.userData.flame = f;
   } else {
-    const capMat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.6, roughness: 0.5 });
+    const capMat = stdMat({ color, emissive: color, emissiveIntensity: 0.6, roughness: 0.5 });
     const stem = std('#d8cbe0', { roughness: 0.7 });
     for (let i = 0; i < 3; i++) {
       const h = 0.06 + r(i) * 0.14;

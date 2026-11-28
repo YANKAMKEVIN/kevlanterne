@@ -1,3 +1,5 @@
+import { minTier } from './perfGovernor';
+
 /** Paliers de qualité graphique ; « auto » choisit selon l’appareil. */
 export type QualityPref = 'auto' | 'basse' | 'moyenne' | 'haute';
 
@@ -14,9 +16,14 @@ export function isTouchDevice(): boolean {
   return typeof window !== 'undefined' && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window);
 }
 
-export function resolveQuality(pref: QualityPref): Quality {
+/**
+ * Paramètres d’un palier. En « auto », `autoCap` plafonne le palier choisi
+ * selon l’appareil (baisse automatique quand les images ralentissent).
+ */
+export function resolveQuality(pref: QualityPref, autoCap?: Quality['name']): Quality {
   const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-  const name: Quality['name'] = pref === 'auto' ? (isTouchDevice() ? 'moyenne' : 'haute') : pref;
+  const device: Quality['name'] = isTouchDevice() ? 'moyenne' : 'haute';
+  const name: Quality['name'] = pref === 'auto' ? (autoCap ? minTier(device, autoCap) : device) : pref;
   switch (name) {
     case 'basse':
       return { name, pixelRatio: Math.min(dpr, 1), antialias: false, propLights: 1, particles: 60, decor: 40 };

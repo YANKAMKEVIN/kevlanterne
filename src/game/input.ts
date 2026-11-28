@@ -39,14 +39,29 @@ export function actionForSwipe(dx: number, dy: number, minDist = 36): Action | n
   return dy < 0 ? 'fwd' : 'back';
 }
 
+/** Un geste qui commence sur un bouton, un panneau ou une fenêtre ne déplace pas l’équipe. */
+const INTERACTIVE = 'button, a, input, select, textarea, label, .panel, .overlay, .story, .dpad, .actions, .minimap';
+
+/** Durée maximale d’un balayage (au-delà : appui long, ignoré). */
+export const SWIPE_MAX_MS = 700;
+
+export function swipeAllowed(target: EventTarget | null): boolean {
+  const el = target as { closest?: (sel: string) => unknown } | null;
+  return !el?.closest?.(INTERACTIVE);
+}
+
 export class Input {
   private held = new Set<Action>();
   private repeatT = 0;
   private last: Action | null = null;
 
+  /**
+   * Les gestes sont écoutés sur toute la page : l’interface (calques plein
+   * écran) recouvre la vue 3D, un écouteur posé sur le canvas ne recevait rien.
+   */
   constructor(
     private onAction: (a: Action) => void,
-    target: HTMLElement,
+    target: EventTarget = window,
   ) {
     window.addEventListener('keydown', this.down);
     window.addEventListener('keyup', this.up);
@@ -54,22 +69,28 @@ export class Input {
     let sx = 0;
     let sy = 0;
     let t0 = 0;
+    let tracking = false;
     target.addEventListener(
       'touchstart',
       (e) => {
-        const t = e.touches[0];
-        if (!t) return;
+        const t = (e as TouchEvent).touches[0];
+        tracking = !!t && swipeAllowed(e.target);
+        if (!t || !tracking) return;
         sx = t.clientX;
         sy = t.clientY;
-        t0 = performance.now();
+        // heure du toucher lui-même (pas celle où le fil principal, peut-être
+        // occupé par le rendu, traite l’événement) : un téléphone lent ne doit
+        // pas transformer un balayage rapide en appui long ignoré
+        t0 = e.timeStamp;
       },
       { passive: true },
     );
     target.addEventListener(
       'touchend',
       (e) => {
-        const t = e.changedTouches[0];
-        if (!t || performance.now() - t0 > 700) return;
+        const t = (e as TouchEvent).changedTouches[0];
+        if (!t || !tracking || e.timeStamp - t0 > SWIPE_MAX_MS) return;
+        tracking = false;
         const a = actionForSwipe(t.clientX - sx, t.clientY - sy);
         if (a) this.onAction(a);
       },

@@ -1,49 +1,12 @@
-import { CONSUMABLES } from '../data/items';
 import { skill as skillDef, type SkillDef } from '../data/skills';
 import { addStatus, eff, foeFighter, hasStatus, heroFighter, living, NEGATIVE, type Fighter } from './fighter';
-import type { Rng } from './rng';
+import { applyDamage, type Battle, type BattleCtx, type BattleEvent, type Command } from './battleCore';
+import { cleanse, useItemInBattle } from './battleItems';
 import { foeAction, reachable } from './tactics';
-import type { ConsumableId, Difficulty, Elem, Hero } from './types';
 
-export type Command =
-  | { actor: string; kind: 'skill'; skill: string; target?: string }
-  | { actor: string; kind: 'defend' }
-  | { actor: string; kind: 'item'; item: ConsumableId; target?: string };
-
-export type BattleEvent =
-  | { t: 'act'; actor: string; label: string; skill?: string }
-  | { t: 'dmg'; target: string; amount: number; crit: boolean; weak: boolean; resist: boolean; elem: Elem; absorbed: number }
-  | { t: 'heal'; target: string; amount: number }
-  | { t: 'mp'; target: string; amount: number }
-  | { t: 'miss'; target: string }
-  | { t: 'status'; target: string; status: string; on: boolean }
-  | { t: 'ko'; target: string }
-  | { t: 'revive'; target: string }
-  | { t: 'text'; msg: string }
-  | { t: 'flee'; ok: boolean }
-  | { t: 'gold'; amount: number }
-  | { t: 'end'; result: 'win' | 'lose' | 'fled' };
-
-export interface Battle {
-  fighters: Fighter[];
-  round: number;
-  result: null | 'win' | 'lose' | 'fled';
-  boss: boolean;
-  canFlee: boolean;
-  ambush: 'heroes' | 'foes' | null;
-  goldStolen: number;
-  encounter: string;
-}
-
-export interface BattleCtx {
-  rng: Rng;
-  /** Consomme un objet si disponible. */
-  useItem: (id: ConsumableId) => boolean;
-  /** Dépense de la lueur si disponible. */
-  spendLueur: (n: number) => boolean;
-  /** Lanterne éteinte : malus de précision pour l’équipe. */
-  dark: boolean;
-}
+export type { Battle, BattleCtx, BattleEvent, Command };
+export { useItemInBattle };
+import type { Difficulty, Elem, Hero } from './types';
 
 export function createBattle(party: Hero[], foes: { id: string; level?: number }[], diff: Difficulty, opts: { ambush?: Battle['ambush']; encounter?: string } = {}): Battle {
   const fighters: Fighter[] = party.map((h, i) => heroFighter(h, i));
@@ -76,36 +39,6 @@ function hitChance(ctx: BattleCtx, a: Fighter, d: Fighter, s: SkillDef): number 
   if (a.side === 'hero' && ctx.dark) p -= 0.15;
   if (hasStatus(d, 'sommeil') || hasStatus(d, 'etourdi')) p = 1;
   return Math.max(0.15, Math.min(0.99, p));
-}
-
-function applyDamage(b: Battle, ev: BattleEvent[], d: Fighter, raw: number, elem: Elem, crit: boolean, weak: boolean, resist: boolean): number {
-  let amount = Math.max(1, Math.round(raw));
-  let absorbed = 0;
-  const shield = hasStatus(d, 'bouclier');
-  if (shield) {
-    absorbed = Math.min(shield.power, amount);
-    shield.power -= absorbed;
-    amount -= absorbed;
-    if (shield.power <= 0) {
-      d.statuses = d.statuses.filter((s) => s !== shield);
-      ev.push({ t: 'status', target: d.key, status: 'bouclier', on: false });
-    }
-  }
-  d.hp = Math.max(0, d.hp - amount);
-  ev.push({ t: 'dmg', target: d.key, amount, crit, weak, resist, elem, absorbed });
-  if (hasStatus(d, 'sommeil') && amount > 0) {
-    d.statuses = d.statuses.filter((s) => s.id !== 'sommeil');
-    ev.push({ t: 'status', target: d.key, status: 'sommeil', on: false });
-  }
-  if (d.hp <= 0) {
-    d.statuses = [];
-    ev.push({ t: 'ko', target: d.key });
-  } else if (d.boss && !d.enraged && d.hp < d.maxHp * 0.5) {
-    d.enraged = true;
-    ev.push({ t: 'text', msg: `${d.name} entre dans une rage terrible !` });
-  }
-  void b;
-  return amount;
 }
 
 function tryStatus(ctx: BattleCtx, ev: BattleEvent[], target: Fighter, st: NonNullable<SkillDef['status']>, caster: Fighter): void {
@@ -245,60 +178,6 @@ export function perform(ctx: BattleCtx, b: Battle, a: Fighter, s: SkillDef, chos
       ev.push({ t: 'gold', amount: g });
     }
     if (s.status) tryStatus(ctx, ev, t, s.status, a);
-  }
-}
-
-function cleanse(t: Fighter, ev: BattleEvent[]): void {
-  const neg = t.statuses.filter((s) => NEGATIVE.includes(s.id));
-  t.statuses = t.statuses.filter((s) => !NEGATIVE.includes(s.id));
-  for (const s of neg) ev.push({ t: 'status', target: t.key, status: s.id, on: false });
-}
-
-/** Utilise un consommable en combat. */
-export function useItemInBattle(ctx: BattleCtx, b: Battle, a: Fighter, id: ConsumableId, chosen: string | undefined, ev: BattleEvent[]): void {
-  if (!ctx.useItem(id)) {
-    ev.push({ t: 'text', msg: `Plus de ${CONSUMABLES[id].name.toLowerCase()} !` });
-    return;
-  }
-  ev.push({ t: 'act', actor: a.key, label: CONSUMABLES[id].name });
-  const allies = b.fighters.filter((f) => f.side === a.side);
-  const target = allies.find((f) => f.key === chosen) ?? a;
-  switch (id) {
-    case 'soin':
-    case 'grandSoin': {
-      if (target.hp <= 0) return;
-      const amt = id === 'soin' ? Math.round(target.maxHp * 0.45) : target.maxHp;
-      const before = target.hp;
-      target.hp = Math.min(target.maxHp, target.hp + amt);
-      ev.push({ t: 'heal', target: target.key, amount: target.hp - before });
-      return;
-    }
-    case 'ferveur': {
-      if (target.hp <= 0) return;
-      const amt = Math.round(target.maxMp * 0.5);
-      target.mp = Math.min(target.maxMp, target.mp + amt);
-      ev.push({ t: 'mp', target: target.key, amount: amt });
-      return;
-    }
-    case 'sel':
-      for (const f of living(b.fighters, a.side)) cleanse(f, ev);
-      return;
-    case 'braise': {
-      const ko = allies.find((f) => f.key === chosen && f.hp <= 0) ?? allies.find((f) => f.hp <= 0);
-      if (!ko) return;
-      ko.hp = Math.round(ko.maxHp * 0.4);
-      ev.push({ t: 'revive', target: ko.key });
-      ev.push({ t: 'heal', target: ko.key, amount: ko.hp });
-      return;
-    }
-    case 'bombe':
-      for (const f of living(b.fighters, a.side === 'hero' ? 'foe' : 'hero')) {
-        const raw = (30 + a.level * 9) * (f.elem.feu ?? 1) * ctx.rng.spread(0.1);
-        applyDamage(b, ev, f, raw, 'feu', false, (f.elem.feu ?? 1) > 1, (f.elem.feu ?? 1) < 1);
-      }
-      return;
-    default:
-      return;
   }
 }
 

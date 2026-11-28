@@ -1,23 +1,23 @@
-import { ABYSS_BASE } from '../data/floors';
 import { runBot, type BotReport } from '../core/bot';
 import { startBattle, type BattleOutcome, type BattleSession } from '../core/battleFlow';
-import { enterFloor, examine, here, move, turn, useOil, type ExploreEvent, type MoveDir } from '../core/explore';
-import { getFloor } from '../core/floor';
+import { descendTo, here, type ExploreEvent } from '../core/explore';
 import { hashSeed } from '../core/rng';
 import { readSlot, writeSlot, type Store } from '../core/save';
-import { isDark, lanternCap, newGame, rngOf } from '../core/state';
+import { isDark, lanternCap, newGame } from '../core/state';
 import { arriveInTown, type Waypoint } from '../core/town';
 import type { GameState } from '../core/types';
 import { DungeonView } from '../render/dungeonView';
-import { resolveQuality } from '../render/quality';
 import { audio } from '../audio/audio';
 import { BattleUi } from '../ui/battleUi';
 import { banner, clear, toast } from '../ui/dom';
 import { Hud } from '../ui/hud';
-import { chestCard, mapModal, merchantModal, noteCard, optionsModal, pauseMenu, resultsCard, storyScreen } from '../ui/menus';
+import { chestCard, merchantModal, noteCard, optionsModal, pauseMenu, resultsCard, storyScreen } from '../ui/menus';
 import { openParty } from '../ui/partyUi';
 import { createScreen, titleScreen } from '../ui/screens';
 import { TownUi } from '../ui/townUi';
+import { fieldAction } from './fieldActions';
+import { AdaptiveQuality } from './adaptive';
+import { applyFieldEvents, type FieldCtx } from './fieldEvents';
 import { Input, type Action } from './input';
 import { loadSettings, saveSettings, type Settings } from './settings';
 
@@ -39,6 +39,10 @@ export class App {
   private busyUntil = 0;
   private input: Input;
   private saveTimer = 0;
+  /** Images 3D rendues depuis le lancement (tests : pause quand l’onglet est caché). */
+  framesRendered = 0;
+  /** Baisse de qualité automatique (désactivable pour les tests). */
+  readonly adapt = new AdaptiveQuality(!window.__kevlanterneFixedQuality);
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -46,8 +50,7 @@ export class App {
     private store: Store,
   ) {
     this.settings = loadSettings(store);
-    audio.sfxVol = this.settings.sfx;
-    audio.musicVol = this.settings.music;
+    audio.setVolumes(this.settings);
     this.layer = document.createElement('div');
     this.layer.className = 'layer';
     root.append(this.layer);
@@ -55,7 +58,7 @@ export class App {
       (a) => this.action(a),
       (i) => this.heroClick(i),
     );
-    this.input = new Input((a) => this.action(a), canvas);
+    this.input = new Input((a) => this.action(a));
     window.addEventListener('resize', () => this.resize());
     document.addEventListener('visibilitychange', () => document.hidden && this.autosave());
     window.addEventListener('pagehide', () => this.autosave());
@@ -127,8 +130,7 @@ export class App {
   }
 
   autosave(): void {
-    if (!this.s || this.screen === 'title' || this.screen === 'create') return;
-    if (this.screen === 'battle') return;
+    if (!this.s || this.screen === 'title' || this.screen === 'create' || this.screen === 'battle') return;
     try {
       writeSlot(this.store, this.slot, this.s);
     } catch (e) {
@@ -162,23 +164,20 @@ export class App {
     if (!s) return;
     if (s.party.every((p) => p.hp <= 0)) return toast(this.root, 'Personne n’est en état de descendre.');
     audio.play('stairs');
-    if (wp.floor > ABYSS_BASE) {
-      s.abyssSeed = rngOf(s).int(1, 2 ** 30);
-      enterFloor(s, ABYSS_BASE + Math.max(1, s.abyssBest));
-    } else if (wp.x >= 0 && wp.floor > 1) enterFloor(s, wp.floor, { x: wp.x, y: wp.y });
-    else enterFloor(s, wp.floor);
+    descendTo(s, wp);
     this.enterDungeon();
   }
 
   private ensureView(): DungeonView {
     if (!this.view) {
-      this.view = new DungeonView(this.canvas, resolveQuality(this.settings.quality));
+      this.view = new DungeonView(this.canvas, this.adapt.resolve(this.settings.quality));
       this.resize();
+      this.adapt.rest();
     }
     return this.view;
   }
 
-  private enterDungeon(): void {
+  enterDungeon(): void {
     const s = this.s;
     if (!s || s.location.kind !== 'dungeon') return;
     this.clearLayer();
@@ -186,15 +185,24 @@ export class App {
     this.layer.append(this.hud.el);
     this.hud.setMode('explore');
     this.hud.clearLog();
-    const { f, x, y, dir } = here(s);
-    const v = this.ensureView();
-    v.sync(s, f);
-    v.setPose(x, y, dir, false);
+    this.ensureView();
+    const f = this.syncView();
     audio.ambience(f.zone);
     this.hud.update(s);
     banner(this.layer, f.def.name);
     this.hud.log(f.def.intro, 'lore');
     this.autosave();
+  }
+
+  /** Recale la vue 3D sur la case courante (sans animation) ; renvoie l’étage. */
+  private syncView(): ReturnType<typeof here>['f'] {
+    const s = this.s as GameState;
+    const { f, x, y, dir } = here(s);
+    if (s.location.kind === 'dungeon' && this.view) {
+      this.view.sync(s, f);
+      this.view.setPose(x, y, dir, false);
+    }
+    return f;
   }
 
   private resize(): void {
@@ -227,46 +235,7 @@ export class App {
     if (this.blocked()) return;
     const v = this.view;
     if (!v) return;
-    switch (a) {
-      case 'fwd':
-      case 'back':
-      case 'left':
-      case 'right': {
-        if (v.animating && this.settings.smoothMoves) return;
-        const ev = move(s, a as MoveDir);
-        const moved = ev.some((e) => e.t === 'step');
-        if (moved && s.location.kind === 'dungeon') v.setPose(s.location.x, s.location.y, s.location.dir, this.settings.smoothMoves);
-        this.handle(ev);
-        break;
-      }
-      case 'turnL':
-      case 'turnR': {
-        if (v.animating && this.settings.smoothMoves) return;
-        this.handle(turn(s, a === 'turnL' ? 'left' : 'right'));
-        if (s.location.kind === 'dungeon') v.setPose(s.location.x, s.location.y, s.location.dir, this.settings.smoothMoves, 0.16);
-        break;
-      }
-      case 'use':
-      case 'examine':
-        this.handle(examine(s));
-        break;
-      case 'map':
-        mapModal(this.root, s, () => {});
-        break;
-      case 'party':
-        openParty(this.root, s, 0, () => this.afterField());
-        break;
-      case 'oil':
-        if (s.lantern.lueur >= lanternCap(s)) this.hud.log('La lanterne est déjà pleine.');
-        else if (useOil(s)) {
-          this.hud.log('Vous versez de l’huile dans la lanterne. La flamme reprend.', 'good');
-          audio.play('heal');
-        } else this.hud.log('Plus d’huile !', 'bad');
-        this.hud.update(s);
-        break;
-      default:
-        break;
-    }
+    fieldAction(a, { s, view: v, hud: this.hud, root: this.root, smooth: this.settings.smoothMoves, handle: (ev) => this.handle(ev), afterField: () => this.afterField() });
   }
 
   private heroClick(i: number): void {
@@ -294,78 +263,8 @@ export class App {
     const s = this.s;
     const v = this.view;
     if (!s || !v) return;
-    for (let i = 0; i < ev.length; i++) {
-      const e = ev[i];
-      if (!e) continue;
-      switch (e.t) {
-        case 'msg':
-          this.hud.log(e.text, e.tone);
-          break;
-        case 'bump':
-          v.bump();
-          audio.play('bump');
-          break;
-        case 'step':
-          audio.play('step');
-          break;
-        case 'turn':
-          audio.play('turn');
-          break;
-        case 'door':
-        case 'lever':
-        case 'secret':
-          audio.play('door');
-          break;
-        case 'floor': {
-          const f = getFloor(e.floor, s.abyssSeed);
-          audio.play('stairs');
-          v.sync(s, f);
-          if (s.location.kind === 'dungeon') v.setPose(s.location.x, s.location.y, s.location.dir, false);
-          audio.ambience(f.zone);
-          banner(this.layer, f.def.name);
-          this.hud.clearLog();
-          this.autosave();
-          break;
-        }
-        case 'town':
-          this.goTown([]);
-          return;
-        case 'chest':
-          audio.play('chest');
-          this.queue.push(e);
-          break;
-        case 'trap':
-          if (!e.avoided) {
-            v.shake();
-            audio.play('trap');
-          }
-          break;
-        case 'teleport':
-          if (s.location.kind === 'dungeon') v.setPose(s.location.x, s.location.y, s.location.dir, false);
-          audio.play('magic');
-          break;
-        case 'spin':
-          if (s.location.kind === 'dungeon') v.setPose(s.location.x, s.location.y, s.location.dir, true, 0.5);
-          break;
-        case 'shrine':
-          audio.play('shrine');
-          this.autosave();
-          break;
-        case 'fountain':
-          audio.play('heal');
-          break;
-        case 'key':
-          audio.play('coin');
-          break;
-        case 'note':
-        case 'merchant':
-        case 'battle':
-          this.queue.push(e);
-          break;
-        case 'dark':
-          break;
-      }
-    }
+    const ctx: FieldCtx = { s, view: v, hud: this.hud, layer: this.layer, autosave: () => this.autosave(), goTown: (m) => this.goTown(m), defer: (e) => this.queue.push(e) };
+    if (!applyFieldEvents(ev, ctx)) return;
     v.sync(s, here(s).f);
     this.hud.update(s);
     this.busyUntil = performance.now() + 60;
@@ -420,10 +319,7 @@ export class App {
         return;
       }
       this.setScreen('dungeon');
-      if (s.location.kind === 'dungeon' && this.view) {
-        this.view.sync(s, here(s).f);
-        this.view.setPose(s.location.x, s.location.y, s.location.dir, false);
-      }
+      this.syncView();
       this.hud.update(s);
       this.autosave();
       resultsCard(this.root, s, o, () => {
@@ -433,43 +329,38 @@ export class App {
   }
 
   private pause(): void {
-    const s = this.s;
-    if (!s) return;
-    pauseMenu(this.root, s, {
-      save: () => this.autosave(),
-      options: () => this.options(),
-      quit: () => this.showTitle(),
-      close: () => {},
-    });
+    if (this.s) pauseMenu(this.root, this.s, { save: () => this.autosave(), options: () => this.options(), quit: () => this.showTitle(), close: () => {} });
   }
 
   private options(): void {
     optionsModal(this.root, this.settings, (st) => {
       const qualityChanged = st.quality !== this.settings.quality;
       this.settings = st;
-      audio.sfxVol = st.sfx;
-      audio.musicVol = st.music;
-      audio.applyVolumes();
+      audio.setVolumes(st);
       saveSettings(this.store, st);
-      if (qualityChanged && this.view) {
-        // la nouvelle qualité s’applique en recréant la vue
-        this.view.dispose();
-        this.view = null;
-        if (this.s?.location.kind === 'dungeon') {
-          const v = this.ensureView();
-          const { f, x, y, dir } = here(this.s);
-          v.sync(this.s, f);
-          v.setPose(x, y, dir, false);
-        }
-      }
+      if (qualityChanged) this.rebuildView();
     });
+  }
+
+  /** Applique une nouvelle qualité en recréant la vue 3D. */
+  private rebuildView(): void {
+    if (!this.view) return;
+    this.view.dispose();
+    this.view = null;
+    if (this.s?.location.kind !== 'dungeon') return;
+    this.ensureView();
+    this.syncView();
   }
 
   /* ------------------------------------------------------------ boucle */
 
   private loop = (now: number): void => {
-    const dt = Math.min(0.05, (now - this.last) / 1000);
+    requestAnimationFrame(this.loop);
+    const ms = now - this.last;
+    const dt = Math.min(0.05, ms / 1000);
     this.last = now;
+    // onglet caché : ni rendu ni temps de jeu (batterie), même si le navigateur continue d’appeler
+    if (document.hidden) return this.adapt.rest();
     const s = this.s;
     if (s && this.screen !== 'title' && this.screen !== 'create') {
       s.stats.playTime += dt;
@@ -482,10 +373,14 @@ export class App {
     if ((this.screen === 'dungeon' || this.screen === 'battle') && this.view && s) {
       this.view.setLight(s.lantern.lueur / lanternCap(s), isDark(s));
       this.view.frame(dt);
+      this.framesRendered++;
       this.battle?.frame();
+      if (this.adapt.frame(ms, this.settings.quality, this.view.quality.name, this.screen === 'dungeon' && !this.view.animating && !this.blocked())) {
+        this.rebuildView();
+        toast(this.root, `Images trop lentes : qualité graphique abaissée (${this.view?.quality.name ?? ''}).`, 3200);
+      }
     }
     this.input.tick(dt, !this.blocked() && !this.view?.animating);
-    requestAnimationFrame(this.loop);
   };
 
   /* ------------------------------------------------------ débogage, tests */
@@ -498,10 +393,5 @@ export class App {
     if (s.location.kind === 'dungeon') this.enterDungeon();
     else this.goTown([]);
     return rep;
-  }
-
-  /** Termine le combat en cours automatiquement (tests). */
-  debugWinBattle(): boolean {
-    return !!this.battle && (this.battle.toggleAuto(), true);
   }
 }

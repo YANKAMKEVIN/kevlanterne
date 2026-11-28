@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actionForKey, actionForSwipe } from '../src/game/input';
+import { actionForKey, actionForSwipe, swipeAllowed } from '../src/game/input';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../src/game/settings';
 import { memoryStore } from '../src/core/save';
 
@@ -37,5 +37,16 @@ describe('réglages', () => {
     expect(s.battleSpeed).toBe(4);
     st.setItem('kevlanterne.settings', 'pas du json');
     expect(loadSettings(st)).toEqual(DEFAULT_SETTINGS);
+  });
+});
+
+describe('gestes sur la vue 3D', () => {
+  const at = (hit: string | null) => ({ closest: (sel: string) => (hit && sel.split(', ').includes(hit) ? {} : null) }) as unknown as EventTarget;
+  it('un balayage commencé sur la vue (ou un calque transparent) compte', () => {
+    expect(swipeAllowed(at(null))).toBe(true);
+    expect(swipeAllowed(null)).toBe(true);
+  });
+  it('un geste commencé sur un bouton, un panneau ou une fenêtre est ignoré', () => {
+    for (const sel of ['button', '.panel', '.overlay', '.dpad', '.story']) expect(swipeAllowed(at(sel))).toBe(false);
   });
 });
