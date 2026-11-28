@@ -56,7 +56,7 @@ export class App {
       (a) => this.action(a),
       (i) => this.heroClick(i),
     );
-    this.input = new Input((a) => this.action(a), canvas);
+    this.input = new Input((a) => this.action(a));
     window.addEventListener('resize', () => this.resize());
     document.addEventListener('visibilitychange', () => document.hidden && this.autosave());
     window.addEventListener('pagehide', () => this.autosave());
