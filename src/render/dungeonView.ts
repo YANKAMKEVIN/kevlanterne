@@ -64,7 +64,7 @@ export class DungeonView {
   private player = { x: 0, y: 0 };
   private foes = new Map<string, { sprite: THREE.Sprite; base: THREE.Vector3; flash: number; dying: number; lunge: number; size: number }>();
 
-  constructor(canvas: HTMLCanvasElement, private quality: Quality) {
+  constructor(canvas: HTMLCanvasElement, readonly quality: Quality) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.antialias, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(quality.pixelRatio);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;

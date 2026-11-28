@@ -106,7 +106,7 @@ describe('qualité graphique', () => {
   });
   it('les paliers bas allègent lumières, particules et décor', () => {
     stub(2, false);
-    const [b, m, h] = (['basse', 'moyenne', 'haute'] as const).map(resolveQuality);
+    const [b, m, h] = (['basse', 'moyenne', 'haute'] as const).map((q) => resolveQuality(q));
     expect(b.particles).toBeLessThan(m.particles);
     expect(m.particles).toBeLessThan(h.particles);
     expect(b.propLights).toBeLessThan(h.propLights);

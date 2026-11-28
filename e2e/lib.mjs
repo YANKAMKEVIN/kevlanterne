@@ -41,8 +41,14 @@ export const check = (ok, msg) => {
 export const fail = () => failures++;
 export const failureCount = () => failures;
 
-export async function newPage(browser, opts, init) {
+/**
+ * Nouvelle page isolée. Par défaut la qualité graphique reste fixe : le rendu
+ * logiciel (≈ 10 images/s) ferait sinon baisser la qualité « auto » en cours de
+ * test ; `{ adaptive: true }` garde la baisse automatique (test dédié).
+ */
+export async function newPage(browser, opts, init, { adaptive = false } = {}) {
   const ctx = await browser.newContext(opts);
+  if (!adaptive) await ctx.addInitScript(() => (window.__kevlanterneFixedQuality = true));
   if (init) await ctx.addInitScript(init);
   const page = await ctx.newPage();
   // E2E_CPU_THROTTLE=6 : simule un runner (ou un téléphone) lent sur toutes les pages

@@ -7,7 +7,6 @@ import { isDark, lanternCap, newGame } from '../core/state';
 import { arriveInTown, type Waypoint } from '../core/town';
 import type { GameState } from '../core/types';
 import { DungeonView } from '../render/dungeonView';
-import { resolveQuality } from '../render/quality';
 import { audio } from '../audio/audio';
 import { BattleUi } from '../ui/battleUi';
 import { banner, clear, toast } from '../ui/dom';
@@ -17,6 +16,7 @@ import { openParty } from '../ui/partyUi';
 import { createScreen, titleScreen } from '../ui/screens';
 import { TownUi } from '../ui/townUi';
 import { fieldAction } from './fieldActions';
+import { AdaptiveQuality } from './adaptive';
 import { applyFieldEvents, type FieldCtx } from './fieldEvents';
 import { Input, type Action } from './input';
 import { loadSettings, saveSettings, type Settings } from './settings';
@@ -41,6 +41,8 @@ export class App {
   private saveTimer = 0;
   /** Images 3D rendues depuis le lancement (tests : pause quand l’onglet est caché). */
   framesRendered = 0;
+  /** Baisse de qualité automatique (désactivable pour les tests). */
+  readonly adapt = new AdaptiveQuality(!window.__kevlanterneFixedQuality);
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -128,8 +130,7 @@ export class App {
   }
 
   autosave(): void {
-    if (!this.s || this.screen === 'title' || this.screen === 'create') return;
-    if (this.screen === 'battle') return;
+    if (!this.s || this.screen === 'title' || this.screen === 'create' || this.screen === 'battle') return;
     try {
       writeSlot(this.store, this.slot, this.s);
     } catch (e) {
@@ -169,13 +170,14 @@ export class App {
 
   private ensureView(): DungeonView {
     if (!this.view) {
-      this.view = new DungeonView(this.canvas, resolveQuality(this.settings.quality));
+      this.view = new DungeonView(this.canvas, this.adapt.resolve(this.settings.quality));
       this.resize();
+      this.adapt.rest();
     }
     return this.view;
   }
 
-  private enterDungeon(): void {
+  enterDungeon(): void {
     const s = this.s;
     if (!s || s.location.kind !== 'dungeon') return;
     this.clearLayer();
@@ -336,26 +338,29 @@ export class App {
       this.settings = st;
       audio.setVolumes(st);
       saveSettings(this.store, st);
-      if (qualityChanged && this.view) {
-        // la nouvelle qualité s’applique en recréant la vue
-        this.view.dispose();
-        this.view = null;
-        if (this.s?.location.kind === 'dungeon') {
-          this.ensureView();
-          this.syncView();
-        }
-      }
+      if (qualityChanged) this.rebuildView();
     });
+  }
+
+  /** Applique une nouvelle qualité en recréant la vue 3D. */
+  private rebuildView(): void {
+    if (!this.view) return;
+    this.view.dispose();
+    this.view = null;
+    if (this.s?.location.kind !== 'dungeon') return;
+    this.ensureView();
+    this.syncView();
   }
 
   /* ------------------------------------------------------------ boucle */
 
   private loop = (now: number): void => {
     requestAnimationFrame(this.loop);
-    const dt = Math.min(0.05, (now - this.last) / 1000);
+    const ms = now - this.last;
+    const dt = Math.min(0.05, ms / 1000);
     this.last = now;
     // onglet caché : ni rendu ni temps de jeu (batterie), même si le navigateur continue d’appeler
-    if (document.hidden) return;
+    if (document.hidden) return this.adapt.rest();
     const s = this.s;
     if (s && this.screen !== 'title' && this.screen !== 'create') {
       s.stats.playTime += dt;
@@ -370,6 +375,10 @@ export class App {
       this.view.frame(dt);
       this.framesRendered++;
       this.battle?.frame();
+      if (this.adapt.frame(ms, this.settings.quality, this.view.quality.name, this.screen === 'dungeon' && !this.view.animating && !this.blocked())) {
+        this.rebuildView();
+        toast(this.root, `Images trop lentes : qualité graphique abaissée (${this.view?.quality.name ?? ''}).`, 3200);
+      }
     }
     this.input.tick(dt, !this.blocked() && !this.view?.animating);
   };
@@ -384,10 +393,5 @@ export class App {
     if (s.location.kind === 'dungeon') this.enterDungeon();
     else this.goTown([]);
     return rep;
-  }
-
-  /** Termine le combat en cours automatiquement (tests). */
-  debugWinBattle(): boolean {
-    return !!this.battle && (this.battle.toggleAuto(), true);
   }
 }
