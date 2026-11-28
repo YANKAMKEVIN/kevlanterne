@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { basicMat, markShared, spriteMat, stdMat } from './shared';
-import { glowTexture } from './textures';
+import { glowTexture } from './texKit';
 
 /** Petites pièces de décor et objets interactifs, construits une fois puis clonés. */
 export const H = 1.2;

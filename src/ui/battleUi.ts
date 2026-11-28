@@ -1,6 +1,6 @@
 import { CONSUMABLES } from '../data/items';
 import { monster } from '../data/monsters';
-import { skill as skillDef, type SkillDef } from '../data/skills';
+import type { SkillDef } from '../data/skills';
 import { battleCtx, finishBattle, type BattleOutcome, type BattleSession } from '../core/battleFlow';
 import { byKey, reachable, resolveRound, type Command } from '../core/combat';
 import { living, type Fighter } from '../core/fighter';
@@ -8,21 +8,11 @@ import { heroAuto } from '../core/tactics';
 import type { ConsumableId, GameState } from '../core/types';
 import type { DungeonView } from '../render/dungeonView';
 import { audio } from '../audio/audio';
-import { append, banner, clear, h, icon, ICONS, sleep } from './dom';
+import { append, banner, clear, h, sleep } from './dom';
+import { commandPanel, foeTitle, itemPanel, targetPanel } from './battleMenu';
 import type { CardData } from './heroCard';
 import { playEvents } from './battleFx';
 import type { Hud } from './hud';
-
-const ELEM_NAMES: Record<string, string> = { phys: '', feu: 'feu', givre: 'givre', foudre: 'foudre', sacre: 'sacré', ombre: 'ombre', poison: 'poison' };
-const TARGET_HINT: Record<string, string> = {
-  enemy: 'un ennemi',
-  enemies: 'tous les ennemis',
-  frontRow: 'rang avant ennemi',
-  ally: 'un allié',
-  allies: 'toute l’équipe',
-  self: 'soi',
-  koAlly: 'un allié tombé',
-};
 
 type Pick = { kind: 'foe' | 'hero' | 'ko'; valid: Set<string>; done: (key: string) => void };
 
@@ -110,7 +100,7 @@ export class BattleUi {
         h('div.bar2.hp', {}, h('i', { style: `width:${pct}%` })),
         f.statuses.length ? h('div.lvl', {}, f.statuses.map((x) => x.id).join(' · ')) : null,
       ]);
-      tag.title = `${def.desc}${def.weak.length ? `\nFaible : ${def.weak.map((e) => ELEM_NAMES[e] || e).join(', ')}` : ''}${def.resist.length ? `\nRésiste : ${def.resist.map((e) => ELEM_NAMES[e] || e).join(', ')}` : ''}`;
+      tag.title = foeTitle(def);
       tag.classList.toggle('dead', f.hp <= 0);
       tag.classList.toggle('pick', !!this.pick && this.pick.kind === 'foe' && this.pick.valid.has(key));
     }
@@ -146,55 +136,27 @@ export class BattleUi {
     return this.actors()[this.actorIdx];
   }
 
-  private canPay(f: Fighter, sk: SkillDef): boolean {
-    return f.mp >= sk.cost && (!sk.lueur || this.s.lantern.lueur >= sk.lueur);
-  }
-
   private showCommands(): void {
     const f = this.current();
     clear(this.cmdEl);
     this.pick = null;
     this.refresh();
     if (!f) return;
-    const head = h(
-      'div.row',
-      {},
-      h('div.who', {}, `${f.name} — que faire ?`),
-      h('div.spacer'),
-      this.actorIdx > 0 ? h('button.btn.small.ghost', { onclick: () => this.prevActor() }, icon(ICONS.back, 'ic'), 'Retour') : null,
-      h('button.btn.small', { onclick: () => this.autoTurn(), title: 'Ordres automatiques pour ce tour (R)' }, icon(ICONS.auto, 'ic'), 'Auto'),
-      h('button.btn.small', { onclick: () => this.toggleAuto(), 'data-auto': '1', title: 'Combat automatique jusqu’à la fin' }, 'Tout auto'),
-      this.b.canFlee ? h('button.btn.small.danger', { onclick: () => void this.flee() }, icon(ICONS.flee, 'ic'), 'Fuir') : null,
-    );
-    const grid = h('div.grid');
-    for (const [id] of f.skills) {
-      const sk = skillDef(id);
-      const pay = this.canPay(f, sk);
-      const cost = [sk.cost ? `${sk.cost} FE` : '', sk.lueur ? `${sk.lueur} lueur` : ''].filter(Boolean).join(' · ');
-      grid.append(
-        h(
-          'button.btn',
-          { onclick: () => this.chooseSkill(f, sk), disabled: !pay, title: `${sk.desc} — cible : ${TARGET_HINT[sk.target] ?? ''}`, 'data-skill': id },
-          h('span', {}, sk.name),
-          h('small', {}, [cost || 'gratuit', sk.elem && sk.elem !== 'phys' ? ELEM_NAMES[sk.elem] : ''].filter(Boolean).join(' · ')),
-        ),
-      );
-    }
-    grid.append(h('button.btn', { onclick: () => this.commit({ actor: f.key, kind: 'defend' }), title: 'Réduit les dégâts subis et rend un peu de Ferveur.' }, h('span', {}, 'Défendre'), h('small', {}, '+ Ferveur')));
-    grid.append(h('button.btn', { onclick: () => this.showItems(f) }, h('span', {}, 'Objets'), h('small', {}, 'sac de l’équipe')));
-    this.cmdEl.append(head, grid);
+    const panel = commandPanel(this.s, f, {
+      back: this.actorIdx > 0 ? () => this.prevActor() : null,
+      autoTurn: () => this.autoTurn(),
+      toggleAuto: () => this.toggleAuto(),
+      flee: this.b.canFlee ? () => void this.flee() : null,
+      skill: (sk) => this.chooseSkill(f, sk),
+      defend: () => this.commit({ actor: f.key, kind: 'defend' }),
+      items: () => this.showItems(f),
+    });
+    this.cmdEl.append(...panel);
   }
 
   private showItems(f: Fighter): void {
     clear(this.cmdEl);
-    const grid = h('div.grid');
-    const ids = (Object.keys(CONSUMABLES) as ConsumableId[]).filter((id) => CONSUMABLES[id].battle);
-    for (const id of ids) {
-      const c = CONSUMABLES[id];
-      const n = this.s.consumables[id] - this.cmds.filter((x) => x.kind === 'item' && x.item === id).length;
-      grid.append(h('button.btn', { onclick: () => this.chooseItem(f, id), disabled: n <= 0, title: c.desc }, h('span', {}, c.name), h('small', {}, `× ${n}`)));
-    }
-    this.cmdEl.append(h('div.row', {}, h('div.who', {}, `${f.name} — objets`), h('div.spacer'), h('button.btn.small.ghost', { onclick: () => this.showCommands() }, icon(ICONS.back, 'ic'), 'Retour')), grid);
+    this.cmdEl.append(...itemPanel(this.s, f, this.cmds, (id) => this.chooseItem(f, id), () => this.showCommands()));
   }
 
   private chooseSkill(f: Fighter, sk: SkillDef): void {
@@ -229,7 +191,7 @@ export class BattleUi {
   private askTarget(kind: Pick['kind'], valid: string[], done: (k: string) => void, msg: string): void {
     this.pick = { kind, valid: new Set(valid), done };
     clear(this.cmdEl);
-    this.cmdEl.append(h('div.row', {}, h('div.who', {}, msg), h('div.spacer'), h('button.btn.small.ghost', { onclick: () => this.showCommands() }, icon(ICONS.back, 'ic'), 'Annuler')));
+    this.cmdEl.append(targetPanel(msg, () => this.showCommands()));
     this.refresh();
   }
 

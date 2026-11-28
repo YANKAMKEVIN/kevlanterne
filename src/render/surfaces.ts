@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { markShared, stdMat } from './shared';
-import { doorTexture, slabTextures, wallTextures, type SurfaceSet, type ZoneStyle } from './textures';
+import { doorTexture } from './texKit';
+import { slabTextures, wallTextures, type SurfaceSet, type ZoneStyle } from './textures';
 
 /**
  * Matériaux de murs, sols et plafonds par zone, peints une seule fois puis
