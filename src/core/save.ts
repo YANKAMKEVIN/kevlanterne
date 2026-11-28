@@ -224,14 +224,28 @@ export interface Store {
   removeItem(k: string): void;
 }
 
+/** Lecture qui ne lève jamais (stockage interdit, navigation privée…). */
+function safeGet(store: Store, k: string): string | null {
+  try {
+    return store.getItem(k);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Écrit un emplacement. L’ancienne version saine devient la copie de secours ;
+ * si la copie ne tient pas (stockage plein), la sauvegarde principale passe
+ * quand même. Seule l’écriture principale peut lever une erreur.
+ */
 export function writeSlot(store: Store, slot: number, game: GameState, now = Date.now()): void {
-  const prev = store.getItem(slotKey(slot));
+  const prev = safeGet(store, slotKey(slot));
   if (prev) {
     try {
       decode(prev);
       store.setItem(backupKey(slot), prev);
     } catch {
-      /* on ne sauvegarde pas une copie corrompue */
+      /* copie corrompue ou stockage plein : on n’en garde pas */
     }
   }
   store.setItem(slotKey(slot), encode(game, now));
@@ -246,12 +260,12 @@ export interface SlotInfo {
 
 /** Lit un emplacement ; bascule sur la copie de secours si l’original est abîmé. */
 export function readSlot(store: Store, slot: number): SlotInfo {
-  const raw = store.getItem(slotKey(slot));
+  const raw = safeGet(store, slotKey(slot));
   if (!raw) return { slot, file: null, restored: false };
   try {
     return { slot, file: decode(raw), restored: false };
   } catch (e) {
-    const bak = store.getItem(backupKey(slot));
+    const bak = safeGet(store, backupKey(slot));
     if (bak) {
       try {
         return { slot, file: decode(bak), restored: true };
@@ -264,8 +278,12 @@ export function readSlot(store: Store, slot: number): SlotInfo {
 }
 
 export function deleteSlot(store: Store, slot: number): void {
-  store.removeItem(slotKey(slot));
-  store.removeItem(backupKey(slot));
+  try {
+    store.removeItem(slotKey(slot));
+    store.removeItem(backupKey(slot));
+  } catch {
+    /* stockage interdit : rien à effacer */
+  }
 }
 
 export function memoryStore(): Store & { data: Map<string, string> } {
