@@ -42,6 +42,9 @@ export function actionForSwipe(dx: number, dy: number, minDist = 36): Action | n
 /** Un geste qui commence sur un bouton, un panneau ou une fenêtre ne déplace pas l’équipe. */
 const INTERACTIVE = 'button, a, input, select, textarea, label, .panel, .overlay, .story, .dpad, .actions, .minimap';
 
+/** Durée maximale d’un balayage (au-delà : appui long, ignoré). */
+export const SWIPE_MAX_MS = 700;
+
 export function swipeAllowed(target: EventTarget | null): boolean {
   const el = target as { closest?: (sel: string) => unknown } | null;
   return !el?.closest?.(INTERACTIVE);
@@ -75,7 +78,10 @@ export class Input {
         if (!t || !tracking) return;
         sx = t.clientX;
         sy = t.clientY;
-        t0 = performance.now();
+        // heure du toucher lui-même (pas celle où le fil principal, peut-être
+        // occupé par le rendu, traite l’événement) : un téléphone lent ne doit
+        // pas transformer un balayage rapide en appui long ignoré
+        t0 = e.timeStamp;
       },
       { passive: true },
     );
@@ -83,7 +89,7 @@ export class Input {
       'touchend',
       (e) => {
         const t = (e as TouchEvent).changedTouches[0];
-        if (!t || !tracking || performance.now() - t0 > 700) return;
+        if (!t || !tracking || e.timeStamp - t0 > SWIPE_MAX_MS) return;
         tracking = false;
         const a = actionForSwipe(t.clientX - sx, t.clientY - sy);
         if (a) this.onAction(a);

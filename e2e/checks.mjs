@@ -45,8 +45,11 @@ async function webgl(browser) {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await page.waitForTimeout(800);
-  check((await frames(page)) > f1 + 2, 'onglet visible : le rendu reprend');
+  // runner chargé : on attend jusqu’à 5 s que quelques images soient rendues
+  const resumed = await page
+    .waitForFunction((f) => window.__kevlanterne.app.framesRendered > f + 2, f1, { timeout: 5000 })
+    .then(() => true, () => false);
+  check(resumed, 'onglet visible : le rendu reprend');
 
   // reconstruire l’étage plusieurs fois ne multiplie pas les sources lumineuses
   const counts = await page.evaluate(() => {
@@ -119,17 +122,30 @@ async function mobileScreens(browser) {
 
   // geste de balayage sur la vue 3D (CDP : vrai toucher, pas un clic simulé)
   const cdp = await ctx.newCDPSession(page);
-  const swipe = async (x0, y0, x1, y1) => {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
-    // un seul mouvement : un geste doit tenir en 0,7 s, et le rendu logiciel est lent
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x1, y: y1 }] });
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  // E2E_CPU_THROTTLE=6 : simule un runner (ou un téléphone) lent
+  if (process.env.E2E_CPU_THROTTLE) await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.E2E_CPU_THROTTLE) });
+  // Les horodatages CDP fixent l’heure réelle du toucher (event.timeStamp) : le
+  // geste dure 120 ms comme sous un doigt, même si le rendu logiciel du runner
+  // met plusieurs centaines de millisecondes à livrer chaque événement.
+  const swipe = async (x0, y0, x1, y1, ms = 120) => {
+    const t = Date.now() / 1000;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }], timestamp: t });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x1, y: y1 }], timestamp: t + ms / 2000 });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: t + ms / 1000 });
     await page.waitForTimeout(350);
   };
-  const d0 = (await state(page)).location.dir;
+  const dir = () => state(page).then((s) => s.location.dir);
+  const d0 = await dir();
   await swipe(120, 330, 280, 330);
-  const d1 = (await state(page)).location.dir;
+  // l’orientation se lit quand le jeu a traité le geste (runner lent), 3 s au plus
+  const d1 = await page
+    .waitForFunction((d) => window.__kevlanterne.state().location.dir !== d, d0, { timeout: 3000 })
+    .then(dir, dir);
   check(d1 !== d0, `mobile : balayage horizontal sur la vue 3D = pivot (${d0} → ${d1})`);
+  // un appui glissé trop lent (1,2 s) n’est pas un balayage : ignoré
+  await swipe(120, 330, 280, 330, 1200);
+  await page.waitForTimeout(500);
+  check((await dir()) === d1, 'mobile : geste de plus de 0,7 s ignoré (appui long)');
   const p0 = (await state(page)).stats.steps;
   // vers le haut = avancer ; contre un mur, on pivote et on réessaie
   for (let i = 0; i < 4 && (await state(page)).stats.steps === p0; i++) {
