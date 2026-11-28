@@ -3,6 +3,8 @@
  * l’onglet est caché, pas de fuite de lumières, sauvegarde corrompue ou
  * stockage interdit, gestes tactiles et écrans sur mobile.
  */
+import { perf } from './perf.mjs';
+import { visual } from './visual.mjs';
 import { BASE, canvasContrast, check, createGame, newPage, OUT, screen, state } from './lib.mjs';
 
 const dive = async (page, tap = false) => {
@@ -175,4 +177,6 @@ export async function checks(browser) {
   await corruptedSave(browser);
   await noStorage(browser);
   await mobileScreens(browser);
+  await visual(browser);
+  await perf(browser);
 }
