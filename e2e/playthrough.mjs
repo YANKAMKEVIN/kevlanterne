@@ -29,9 +29,24 @@ async function desktop(browser) {
   check((await screen(page)) === 'dungeon', 'descente dans le Puits');
   await page.screenshot({ path: OUT + 'donjon.png' });
 
-  // déplacements au clavier : on avance, on pivote quand ça bloque
+  // déplacements au clavier : on avance, on pivote quand ça bloque.
+  // Avant chaque touche, on attend que la vue soit au repos : une touche
+  // pressée pendant l’animation du pas précédent est ignorée par le jeu, et
+  // sur un runner lent une attente fixe ne suffit pas (le test croyait alors
+  // à un mur, pivotait et finissait par remonter l’escalier vers Morne).
+  const idle = () =>
+    page.waitForFunction(
+      () => {
+        const a = window.__kevlanterne.app;
+        // une fenêtre (coffre, note) compte comme « au repos » : la boucle la ferme
+        return a.screen !== 'dungeon' || (!a.view?.animating && (!!document.querySelector('.overlay') || !a.blocked()));
+      },
+      null,
+      { timeout: 10000 },
+    );
   let battles = 0;
-  for (let i = 0; i < 80 && battles < 2; i++) {
+  let climbs = 0;
+  for (let i = 0; i < 80 && (battles < 2 || (await state(page)).stats.steps < 6); i++) {
     for (const sel of ['.overlay [data-btn=note-ok]', '.overlay [data-btn=chest-ok]']) if (await page.$(sel)) await page.click(sel);
     if (await page.$('.overlay header .x')) await page.click('.overlay header .x');
     const sc = await screen(page);
@@ -43,14 +58,24 @@ async function desktop(browser) {
       await page.waitForTimeout(300);
       continue;
     }
+    if (sc === 'town' && climbs < 3) {
+      // l’escalier du haut ramène légitimement à Morne : on redescend
+      climbs++;
+      await page.click('[data-place=puits]');
+      await page.click('[data-floor="1"]');
+      await page.waitForFunction(() => window.__kevlanterne.screen() === 'dungeon');
+      continue;
+    }
     if (sc !== 'dungeon') break;
+    await idle();
+    if ((await screen(page)) !== 'dungeon') continue;
     const st = await state(page);
     await page.keyboard.press('KeyW');
-    await page.waitForTimeout(240);
+    await idle();
     const st2 = await state(page);
-    if (st2.location.x === st.location.x && st2.location.y === st.location.y) {
+    if ((await screen(page)) === 'dungeon' && st2.location.x === st.location.x && st2.location.y === st.location.y) {
       await page.keyboard.press(i % 3 ? 'KeyE' : 'KeyQ');
-      await page.waitForTimeout(220);
+      await idle();
     }
   }
   const s1 = await state(page);

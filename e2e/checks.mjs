@@ -122,8 +122,6 @@ async function mobileScreens(browser) {
 
   // geste de balayage sur la vue 3D (CDP : vrai toucher, pas un clic simulé)
   const cdp = await ctx.newCDPSession(page);
-  // E2E_CPU_THROTTLE=6 : simule un runner (ou un téléphone) lent
-  if (process.env.E2E_CPU_THROTTLE) await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.E2E_CPU_THROTTLE) });
   // Les horodatages CDP fixent l’heure réelle du toucher (event.timeStamp) : le
   // geste dure 120 ms comme sous un doigt, même si le rendu logiciel du runner
   // met plusieurs centaines de millisecondes à livrer chaque événement.

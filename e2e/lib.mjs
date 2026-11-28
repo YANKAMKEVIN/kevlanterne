@@ -45,6 +45,11 @@ export async function newPage(browser, opts, init) {
   const ctx = await browser.newContext(opts);
   if (init) await ctx.addInitScript(init);
   const page = await ctx.newPage();
+  // E2E_CPU_THROTTLE=6 : simule un runner (ou un téléphone) lent sur toutes les pages
+  if (process.env.E2E_CPU_THROTTLE) {
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.E2E_CPU_THROTTLE) });
+  }
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
