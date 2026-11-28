@@ -14,8 +14,12 @@ import { BASE, check, createGame, newPage, OUT } from './lib.mjs';
 const REF = new URL('./ref/', import.meta.url).pathname;
 const W = 64;
 const H = 36;
-/** Écart moyen toléré (0–255) et part maximale de cases très différentes. */
-const MAX_MEAN = 1;
+/**
+ * Écart moyen toléré (0–255) et part maximale de cases très différentes.
+ * Le lissage des polices du runner GitHub donne jusqu’à ≈ 1 d’écart moyen et
+ * 0 % de cases différentes ; une vraie régression dépasse 2 % de cases.
+ */
+const MAX_MEAN = 2.5;
 const MAX_BAD_SHARE = 0.005;
 const BAD_CELL = 24;
 
