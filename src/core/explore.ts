@@ -341,3 +341,16 @@ export function useOil(s: GameState): boolean {
 
 /** Rôle de la classe pour l’interface (rappel). */
 export const classLabel = (cls: keyof typeof CLASSES): string => CLASSES[cls].name;
+
+/**
+ * Descente depuis le monte-charge de Morne vers un point de passage : l’Abîme
+ * (nouvelle graine à chaque plongée, au plus profond atteint), un autel activé
+ * ou l’entrée d’un étage.
+ */
+export function descendTo(s: GameState, wp: { floor: number; x: number; y: number }): void {
+  if (wp.floor > ABYSS_BASE) {
+    s.abyssSeed = rngOf(s).int(1, 2 ** 30);
+    enterFloor(s, ABYSS_BASE + Math.max(1, s.abyssBest));
+  } else if (wp.x >= 0 && wp.floor > 1) enterFloor(s, wp.floor, { x: wp.x, y: wp.y });
+  else enterFloor(s, wp.floor);
+}

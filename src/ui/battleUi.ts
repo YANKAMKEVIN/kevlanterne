@@ -2,14 +2,15 @@ import { CONSUMABLES } from '../data/items';
 import { monster } from '../data/monsters';
 import { skill as skillDef, type SkillDef } from '../data/skills';
 import { battleCtx, finishBattle, type BattleOutcome, type BattleSession } from '../core/battleFlow';
-import { byKey, reachable, resolveRound, type BattleEvent, type Command } from '../core/combat';
+import { byKey, reachable, resolveRound, type Command } from '../core/combat';
 import { living, type Fighter } from '../core/fighter';
 import { heroAuto } from '../core/tactics';
 import type { ConsumableId, GameState } from '../core/types';
 import type { DungeonView } from '../render/dungeonView';
 import { audio } from '../audio/audio';
-import { append, banner, clear, floatText, h, icon, ICONS, sleep } from './dom';
+import { append, banner, clear, h, icon, ICONS, sleep } from './dom';
 import type { CardData } from './heroCard';
+import { playEvents } from './battleFx';
 import type { Hud } from './hud';
 
 const ELEM_NAMES: Record<string, string> = { phys: '', feu: 'feu', givre: 'givre', foudre: 'foudre', sacre: 'sacré', ombre: 'ombre', poison: 'poison' };
@@ -318,7 +319,15 @@ export class BattleUi {
         f.mp = b0.mp;
       }
     }
-    await this.play(ev, after);
+    await playEvents(ev, {
+      b: this.b,
+      el: this.el,
+      view: this.view,
+      speed: this.speed,
+      say: (t) => this.say(t),
+      pos: (k) => this.pos(k),
+      refresh: () => this.refresh(),
+    });
     for (const f of this.b.fighters) {
       const a = after.get(f.key);
       if (a) {
@@ -340,101 +349,6 @@ export class BattleUi {
     }
     const p = this.view.foeScreen(key, window.innerWidth, window.innerHeight);
     return p ? { x: p.x, y: (p.y + p.top) / 2 } : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-  }
-
-  private async play(ev: BattleEvent[], after: Map<string, { hp: number; mp: number }>): Promise<void> {
-    const sp = () => this.speed();
-    for (const e of ev) {
-      const f = 'target' in e ? byKey(this.b, e.target) : undefined;
-      switch (e.t) {
-        case 'act': {
-          const a = byKey(this.b, e.actor);
-          this.say(`${a?.name ?? ''} : ${e.label}`);
-          if (a?.side === 'foe') this.view.lungeFoe(a.key);
-          const sk = e.skill ? skillDef(e.skill) : null;
-          if (sk && (sk.kind === 'mag' || sk.kind === 'debuff')) audio.play('magic');
-          await sleep(380 / sp());
-          break;
-        }
-        case 'dmg': {
-          if (!f) break;
-          f.hp = Math.max(0, f.hp - e.amount);
-          const p = this.pos(e.target);
-          floatText(this.el, p.x, p.y, e.crit ? `${e.amount} !` : String(e.amount), e.crit ? 'crit' : e.weak ? 'weak' : '');
-          if (e.absorbed > 0) floatText(this.el, p.x + 30, p.y - 20, `(${e.absorbed} absorbés)`, 'miss');
-          if (f.side === 'foe') this.view.hitFoe(f.key);
-          else this.view.shake();
-          audio.play(e.crit ? 'crit' : 'hit');
-          this.refresh();
-          await sleep(260 / sp());
-          break;
-        }
-        case 'heal': {
-          if (!f) break;
-          f.hp = Math.min(f.maxHp, f.hp + e.amount);
-          const p = this.pos(e.target);
-          floatText(this.el, p.x, p.y, `+${e.amount}`, 'heal');
-          audio.play('heal');
-          this.refresh();
-          await sleep(220 / sp());
-          break;
-        }
-        case 'mp': {
-          if (!f) break;
-          f.mp = Math.max(0, Math.min(f.maxMp, f.mp + e.amount));
-          const p = this.pos(e.target);
-          floatText(this.el, p.x, p.y, `${e.amount > 0 ? '+' : ''}${e.amount} FE`, 'mp');
-          this.refresh();
-          await sleep(160 / sp());
-          break;
-        }
-        case 'miss': {
-          const p = this.pos(e.target);
-          floatText(this.el, p.x, p.y, 'Raté', 'miss');
-          audio.play('miss');
-          await sleep(220 / sp());
-          break;
-        }
-        case 'status':
-          if (f && e.on) {
-            const p = this.pos(e.target);
-            floatText(this.el, p.x, p.y - 26, e.status, 'miss');
-          }
-          break;
-        case 'ko':
-          if (f) {
-            f.hp = 0;
-            if (f.side === 'foe') this.view.killFoe(f.key);
-            audio.play('ko');
-            this.say(`${f.name} ${f.side === 'foe' ? 'est vaincu' : 'tombe'} !`);
-            this.refresh();
-            await sleep(420 / sp());
-          }
-          break;
-        case 'revive':
-          if (f) {
-            f.hp = after.get(f.key)?.hp ?? 1;
-            audio.play('heal');
-            this.refresh();
-          }
-          break;
-        case 'text':
-          this.say(e.msg);
-          await sleep(420 / sp());
-          break;
-        case 'flee':
-          this.say(e.ok ? 'Vous prenez la fuite !' : 'Impossible de fuir !');
-          await sleep(500 / sp());
-          break;
-        case 'gold':
-          this.say(`${e.amount} pièces d’or volées.`);
-          audio.play('coin');
-          await sleep(300 / sp());
-          break;
-        case 'end':
-          break;
-      }
-    }
   }
 
   private finish(): void {

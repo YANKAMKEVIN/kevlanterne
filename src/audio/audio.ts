@@ -58,6 +58,13 @@ export class Audio {
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   }
 
+  /** Volumes des réglages (0 à 1), appliqués tout de suite si le son est actif. */
+  setVolumes(v: { sfx: number; music: number }): void {
+    this.sfxVol = v.sfx;
+    this.musicVol = v.music;
+    this.applyVolumes();
+  }
+
   applyVolumes(): void {
     if (this.sfxBus) this.sfxBus.gain.value = this.sfxVol;
     if (this.musicBus) this.musicBus.gain.value = this.musicVol * 0.5;

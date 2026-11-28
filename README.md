@@ -35,7 +35,7 @@ Jouable au clavier, à la souris et au doigt (téléphone, tablette). Tout est e
 
 ## Qualité
 
-- TypeScript strict, modules courts (règle ESLint : 650 lignes max par fichier) : `src/core` (règles pures,
+- TypeScript strict, modules courts (règle ESLint : 400 lignes max par fichier) : `src/core` (règles pures,
   sans DOM), `src/data`, `src/render` (Three.js), `src/ui`, `src/game`, `src/audio`.
 - **Tests** (Vitest) : RNG, héros, objets, combat, exploration, ville, sauvegarde (corruption, copie de secours,
   migration v1→v2), commandes, réglages, accessibilité de chaque étage (clés, leviers, téléporteurs),
