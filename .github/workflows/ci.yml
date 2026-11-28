@@ -36,7 +36,7 @@ jobs:
         run: npm run build
       - name: Navigateur Chromium
         run: npx playwright install --with-deps chromium
-      - name: Parcours complet joué par le bot dans le navigateur
+      - name: Parcours navigateur (bot complet, WebGL, mobile tactile, stockage hostile)
         run: npm run e2e
       - uses: actions/upload-artifact@v4
         if: always()

@@ -37,16 +37,24 @@ Jouable au clavier, à la souris et au doigt (téléphone, tablette). Tout est e
 
 - TypeScript strict, modules courts (règle ESLint : 400 lignes max par fichier) : `src/core` (règles pures,
   sans DOM), `src/data`, `src/render` (Three.js), `src/ui`, `src/game`, `src/audio`.
-- **Tests** (Vitest) : RNG, héros, objets, combat, exploration, ville, sauvegarde (corruption, copie de secours,
-  migration v1→v2), commandes, réglages, accessibilité de chaque étage (clés, leviers, téléporteurs),
-  Abîme, et **parties complètes jouées par un bot** avec plusieurs compositions d’équipe.
-- **Parcours navigateur** (Playwright, `npm run e2e`) sur le build de production : création, ville, achat,
-  descente, déplacements, combat, carte, fiche, sauvegarde + rechargement, partie entière jouée par le bot
-  dans l’application réelle, Abîme, et version mobile (pas de défilement horizontal, pavé tactile).
+- **Tests** (Vitest, ~270) : RNG, héros, chaque compétence de chaque classe, objets et consommables, combat
+  (bouclier, rage des gardiens, fuite), IA des monstres (rangs, provocation, soigneurs), exploration et
+  déplacement sur la grille (marche au hasard sur les 12 étages), ville, sauvegarde (corruption, troncature,
+  stockage plein ou interdit, copie de secours, migration v1→v2), commandes, réglages, accessibilité de chaque
+  étage, Abîme, rendu (cache des ressources GPU, lumières proches, densité de pixels), et **parties complètes
+  jouées par un bot** avec plusieurs compositions d’équipe.
+- **Parcours navigateur** (Playwright, `npm run e2e`, Chromium + SwiftShader) sur le build de production :
+  création, ville, achat, descente, déplacements, combat, carte, fiche, sauvegarde + rechargement, partie
+  entière jouée par le bot dans l’application réelle, Abîme ; rendu WebGL vérifié sur l’image, pause quand
+  l’onglet est caché, sauvegarde corrompue, localStorage interdit ; mobile : balayages tactiles, pavé,
+  carte/fiche/menu sans défilement horizontal. `E2E_PORT` choisit le port, `E2E_ONLY=checks` lance seulement
+  les vérifications ciblées.
 - **Sauvegarde** versionnée (v2), somme de contrôle, copie de secours automatique, assainissement des
-  données, 3 emplacements, sauvegarde auto (changement d’étage, autels, ville, toutes les minutes, fermeture).
-- **Perf mobile** : géométrie fusionnée par matériau, textures procédurales mises en cache, 3 niveaux de
-  qualité (auto selon l’appareil), rendu 3D coupé hors du donjon.
+  données, 3 emplacements, sauvegarde auto (changement d’étage, autels, ville, toutes les minutes, fermeture,
+  onglet caché) ; lecture sûre même si le stockage est interdit.
+- **Perf mobile** : géométrie fusionnée par matériau, matériaux et textures partagés (aucune fuite GPU d’un
+  étage à l’autre), boucle de rendu sans allocation, densité de pixels plafonnée (1,5 en « auto » tactile),
+  3 niveaux de qualité, rendu 3D coupé hors du donjon et quand l’onglet est caché.
 - **CI GitHub Actions** : types, lint, tests, build, parcours navigateur ; déploiement GitHub Pages si tout est vert.
 
 ## Développer
