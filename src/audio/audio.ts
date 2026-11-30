@@ -35,6 +35,12 @@ export class Audio {
   sfxVol = 0.8;
   musicVol = 0.55;
 
+  /** Appli passée derrière (ou revenue) : le son s’arrête puis reprend où il en était. */
+  sleep(on: boolean): void {
+    if (!this.ctx) return;
+    void (on ? this.ctx.suspend() : this.ctx.resume());
+  }
+
   /** À appeler après un geste utilisateur (politique des navigateurs). */
   unlock(): void {
     if (this.ctx) {

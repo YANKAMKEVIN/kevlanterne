@@ -1,0 +1,15 @@
+{
+  "appId": "dev.kevin.kevlanterne",
+  "appName": "Lanterne Noire",
+  "webDir": "dist",
+  "backgroundColor": "#0b0a0d",
+  "loggingBehavior": "debug",
+  "android": {
+    "backgroundColor": "#0b0a0d",
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "disable", "hidden": true }
+  }
+}

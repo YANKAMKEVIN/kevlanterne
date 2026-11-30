@@ -68,6 +68,16 @@ Jouable au clavier, à la souris et au doigt (téléphone, tablette). Tout est e
   `E2E_ONLY=a11y`).
 - **CI GitHub Actions** : types, lint, tests, build, parcours navigateur ; déploiement GitHub Pages si tout est vert.
 
+## Appli Android
+
+APK installable (Capacitor), plein écran, icône et écran de démarrage tirés du décor de l’écran titre (l’équipe et sa lanterne au pied de l’escalier). L’APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/kevlanterne/releases/latest/download/kevlanterne.apk> (l’ouvrir, puis autoriser l’installation).
+
+- Bouton retour, comme Échap : une fenêtre ouverte se referme, un récit passe à sa fin, à Morne ou dans le Puits il ouvre la pause, en combat il annule l’ordre en cours ; à la création de l’équipe il revient au titre ; au titre, il quitte l’appli.
+- Quand l’appli passe derrière, la partie est enregistrée, le son se coupe et la pause attend au retour.
+- Tout est embarqué, polices comprises : l’appli marche hors ligne.
+
+La CI (`.github/workflows/android.yml`) construit l’APK, le fait jouer au doigt sur un émulateur Android (`e2e/android.mjs` : emplacement, création de l’équipe, prologue, Morne, Puits, pavé tactile, combat, pause, arrière-plan, paysage) puis le publie dans les Releases à chaque fusion. Signature : secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD`, créés par `bash mobile/creer-cle.sh`.
+
 ## Développer
 
 ```bash

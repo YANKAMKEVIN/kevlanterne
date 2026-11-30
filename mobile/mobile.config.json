@@ -1,0 +1,8 @@
+{
+  "$comment": "Kit mobile : source de l'icône = le décor de l'écran titre (dessiné par le jeu, capturé une fois dans mobile/icone-source.webp, sans le titre ni les boutons), recadré sur l'équipe et sa lanterne au pied de l'escalier. appId et nom : capacitor.config.json.",
+  "icon": {
+    "background": "mobile/icone-source.webp",
+    "backgroundCrop": { "left": 510, "top": 320, "width": 580, "height": 580 },
+    "color": "#0b0a0d"
+  }
+}
