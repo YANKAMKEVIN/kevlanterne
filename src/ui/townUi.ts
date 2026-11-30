@@ -11,6 +11,7 @@ import { backdrop } from './art';
 import { clear, fmt, h, icon, ICONS, toast } from './dom';
 import { heroCard, cardDataOf } from './heroCard';
 import { itemLine } from './partyUi';
+import { keepFocus } from './focus';
 
 type Place = 'auberge' | 'forge' | 'apothicaire' | 'temple' | 'lanternier' | 'primes' | 'puits';
 
@@ -54,7 +55,12 @@ export class TownUi {
     this.render();
   }
 
+  /** Redessine Morne en gardant la place du clavier. */
   render(): void {
+    keepFocus(this.el, () => this.draw());
+  }
+
+  private draw(): void {
     const s = this.s;
     clear(this.head);
     const wicks = h('span.chip', { title: 'Mèches de la Lanterne Noire retrouvées' }, 'Mèches ', h('b', {}, `${s.wicks}/4`));

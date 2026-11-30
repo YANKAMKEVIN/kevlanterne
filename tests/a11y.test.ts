@@ -7,7 +7,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { modal } from '../src/ui/dom';
-import { focusables, layerCount, pressable, pushLayer, trapTab } from '../src/ui/focus';
+import { focusables, keepFocus, layerCount, pressable, pushLayer, trapTab } from '../src/ui/focus';
+import { TownUi } from '../src/ui/townUi';
+import { openParty } from '../src/ui/partyUi';
 import { chestCard, mapModal, noteCard, optionsModal, pauseMenu, resultsCard, storyScreen } from '../src/ui/menus';
 import { heroCard, cardDataOf } from '../src/ui/heroCard';
 import { Input, NATIVE_KEYS, type Action } from '../src/game/input';
@@ -255,6 +257,40 @@ describe('aides clavier', () => {
     press('Enter', 'Enter');
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(heroCard(cardDataOf(hero)).getAttribute('role')).toBeNull();
+  });
+});
+
+describe('reconstruction sans perdre le clavier', () => {
+  it('keepFocus retrouve le contrôle au même rang', () => {
+    root.innerHTML = '<button>a</button><button>b</button><button>c</button>';
+    (root.children[1] as HTMLElement).focus();
+    keepFocus(root, () => (root.innerHTML = '<button>x</button><button>y</button><button>z</button>'));
+    expect(document.activeElement?.textContent).toBe('y');
+    (root.children[2] as HTMLElement).focus();
+    keepFocus(root, () => (root.innerHTML = '<button>seul</button>'));
+    expect(document.activeElement?.textContent).toBe('seul');
+  });
+
+  it('Morne : choisir un lieu au clavier garde le focus sur la liste des lieux', () => {
+    const s = game();
+    const t = new TownUi(s, { descend: () => {}, party: () => {}, menu: () => {}, save: () => {} });
+    root.append(t.el);
+    const forge = t.el.querySelector('[data-place=forge]') as HTMLButtonElement;
+    forge.focus();
+    forge.click();
+    expect(document.activeElement?.getAttribute('data-place')).toBe('forge');
+    expect(t.el.querySelector('[data-place=forge]')?.classList.contains('on')).toBe(true);
+  });
+
+  it('fiche d’équipe : changer d’onglet garde le focus sur l’onglet', async () => {
+    const s = game();
+    openParty(root, s, 0);
+    await tick();
+    const tab = [...root.querySelectorAll('.tab')].find((b) => b.textContent === 'Objets') as HTMLButtonElement;
+    tab.focus();
+    tab.click();
+    expect(document.activeElement?.textContent).toBe('Objets');
+    expect(document.activeElement?.classList.contains('on')).toBe(true);
   });
 });
 

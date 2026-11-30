@@ -12,7 +12,7 @@ import { clear, fmt, h, icon, ICONS, modal, toast } from './dom';
 import { drawMap, mapCompletion } from './mapView';
 import { itemLine } from './partyUi';
 import { backdrop } from './art';
-import { pushLayer } from './focus';
+import { keepFocus, pushLayer } from './focus';
 
 /** Note trouvée dans le donjon, sur parchemin. */
 export function noteCard(root: HTMLElement, title: string, text: string, onClose: () => void = () => {}): void {
@@ -116,7 +116,8 @@ export function chestCard(root: HTMLElement, items: import('../core/types').Item
 /** Marchand ambulant croisé dans le donjon : consommables un peu plus chers, rachat du butin. */
 export function merchantModal(root: HTMLElement, s: GameState, name: string, onClose: () => void): void {
   const m = modal(root, name, { onClose });
-  const render = (): void => {
+  const render = (): void => keepFocus(m.body, draw);
+  const draw = (): void => {
     clear(m.body);
     m.body.append(h('p.dim', { style: 'margin:0;font-style:italic' }, '« Ah, des clients ! Ici-bas, tout se paie un peu plus cher… mais je rachète ce que vous trouvez. »'), h('span.chip', {}, 'Or ', h('b', {}, fmt(s.gold))));
     for (const id of ['soin', 'grandSoin', 'ferveur', 'huile', 'sel', 'braise', 'retour'] as ConsumableId[]) {

@@ -6,6 +6,7 @@ import { audio } from '../audio/audio';
 import { backdrop } from './art';
 import { append, clear, h, modal } from './dom';
 import { crest } from './heroCard';
+import { keepFocus } from './focus';
 
 export const VERSION = '1.0.0';
 
@@ -91,7 +92,8 @@ export function createScreen(onDone: (r: CreateResult) => void, onBack: () => vo
   const wrap = h('div.create.panel.ornate');
   const el = h('div.screen', {}, backdrop('title'), h('div.overlay', { style: 'background:rgba(5,4,7,0.7)' }, wrap));
 
-  const render = (): void => {
+  const render = (): void => keepFocus(wrap, draw);
+  const draw = (): void => {
     clear(wrap);
     const slots = h('div.slots');
     picks.forEach((p, i) => {

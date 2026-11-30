@@ -101,3 +101,16 @@ export function pressable(el: HTMLElement, label: string, act: () => void): HTML
   });
   return el;
 }
+
+/**
+ * Reconstruit `container` (fn) sans perdre la place du clavier : le contrôle
+ * qui avait le focus est retrouvé au même rang (ou le dernier, s’il a disparu).
+ */
+export function keepFocus(container: Element, fn: () => void): void {
+  const before = focusables(container);
+  const i = before.indexOf(document.activeElement as HTMLElement);
+  fn();
+  if (i < 0 || container.contains(document.activeElement)) return;
+  const after = focusables(container);
+  after[Math.min(i, after.length - 1)]?.focus({ preventScroll: true });
+}

@@ -9,6 +9,7 @@ import type { ConsumableId, GameState, Item, Slot } from '../core/types';
 import { audio } from '../audio/audio';
 import { clear, fmt, h, modal } from './dom';
 import { bar, crest } from './heroCard';
+import { keepFocus } from './focus';
 
 export const SLOT_NAMES: Record<Slot, string> = { arme: 'Arme', armure: 'Armure', tete: 'Tête', acc: 'Bijou' };
 
@@ -57,7 +58,9 @@ export function openParty(root: HTMLElement, s: GameState, start = 0, onChange: 
     if (el) el.textContent = t;
   };
 
-  const render = (): void => {
+  // reconstruire la fiche garde la place du clavier (bouton Équiper, onglet…)
+  const render = (): void => keepFocus(m.body, draw);
+  const draw = (): void => {
     clear(tabs);
     s.party.forEach((hero, i) => tabs.append(h('button.tab', { class: i === idx ? 'on' : '', onclick: () => ((idx = i), render()) }, hero.name)));
     tabs.append(h('div.spacer'));
