@@ -26,12 +26,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: TEMPORAIRE diagnostic manette
-        run: |
-          npm run build
-          npx playwright install --with-deps chromium
-          for i in 1 2 3; do E2E_ONLY=manette npm run e2e 2>&1 | grep -E "✗|manette non lue|vert|échec" || true; done
-          exit 1
       - name: Types
         run: npm run typecheck
       - name: Lint

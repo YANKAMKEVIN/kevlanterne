@@ -9,9 +9,6 @@ import { BASE, check, newPage, screen, state } from './lib.mjs';
 function fakePad() {
   const IDX = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, back: 8, start: 9, up: 12, down: 13, left: 14, right: 15 };
   window.__pad = { down: [], axes: [0, 0], reads: 0 };
-  window.__errs = [];
-  window.addEventListener('error', (e) => window.__errs.push(String(e.message)));
-  window.addEventListener('unhandledrejection', (e) => window.__errs.push(String(e.reason)));
   const pad = {
     id: 'Manette de test (STANDARD GAMEPAD)',
     index: 0,
@@ -42,52 +39,10 @@ const focused = (page) =>
  * une image peut durer plus qu’un appui bref).
  */
 async function tap(page, key) {
-  const seen = async (n) => {
-    try {
-      await page.waitForFunction((m) => window.__pad.reads >= m, n, { polling: 10, timeout: 20000 });
-    } catch (e) {
-      // la page ne lit plus la manette : dire ce qu’elle fait (diagnostic CI)
-      const d = await page.evaluate(async () => {
-        const raf = await new Promise((r) => {
-          let n = 0;
-          const t0 = performance.now();
-          const f = () => (++n < 5 ? requestAnimationFrame(f) : r(performance.now() - t0));
-          requestAnimationFrame(f);
-          setTimeout(() => r(-1), 3000);
-        });
-        const a = window.__kevlanterne.app;
-        const pt0 = a.s?.stats.playTime ?? -1;
-        const rd0 = window.__pad.reads;
-        const fr0 = a.framesRendered;
-        await new Promise((r) => setTimeout(r, 500));
-        const pt1 = a.s?.stats.playTime ?? -1;
-        const rd1 = window.__pad.reads;
-        const fr1 = a.framesRendered;
-        let lightErr = 'aucune';
-        try {
-          a.view.setLight(0.5, false);
-          a.adapt.frame(16, a.settings.quality, a.view.quality.name, false);
-        } catch (err) {
-          lightErr = String(err?.stack ?? err).slice(0, 400);
-        }
-        let frameErr = 'aucune';
-        try {
-          a.view.frame(0.016);
-        } catch (err) {
-          frameErr = String(err?.stack ?? err).slice(0, 400);
-        }
-        let tickErr = 'aucune';
-        try {
-          a.input.tick(0.016, true);
-        } catch (err) {
-          tickErr = String(err?.stack ?? err).slice(0, 400);
-        }
-        const rd2 = window.__pad.reads;
-        return { onerror: window.__errs, quality: a.view?.quality.name, reads500: rd1 - rd0, frames500: fr1 - fr0, readsByTick: rd2 - rd1, lightErr, playTime: [pt0, pt1], frameErr, tickErr, reads: window.__pad.reads, screen: a.screen, hidden: document.hidden, frames: a.framesRendered, raf5ms: raf, view: !!a.view, animating: a.view?.animating };
-      });
-      throw new Error(`manette non lue après « ${key} » : ${JSON.stringify(d)} ; erreurs : ${(page.__errors ?? []).slice(0, 5).join(' | ')} ; ${e.message}`);
-    }
-  };
+  // attente vérifiée à chaque image (polling « raf », celui par défaut) : une
+  // vérification toutes les 10 ms affamait la boucle du jeu en CI (rendu
+  // logiciel lent), qui ne lisait presque plus la manette dans le donjon
+  const seen = (n) => page.waitForFunction((m) => window.__pad.reads >= m, n);
   const r0 = await page.evaluate((k) => ((window.__pad.down = [k]), window.__pad.reads), key);
   await seen(r0 + 2);
   const r1 = await page.evaluate(() => ((window.__pad.down = []), window.__pad.reads));
@@ -122,7 +77,6 @@ async function padTo(page, sel, max = 40) {
 
 export async function manette(browser) {
   const { ctx, page, errors } = await newPage(browser, { viewport: { width: 1280, height: 720 } }, fakePad);
-  page.__errors = errors;
   await page.goto(BASE);
   await page.waitForSelector('[data-btn=new]');
   await page.waitForTimeout(200);
