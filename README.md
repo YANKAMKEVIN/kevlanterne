@@ -5,7 +5,7 @@ Sous le village minier de Morne, la Lanterne Noire s’est éteinte : ses quatre
 emportées par les gardiens des profondeurs. Descendez les **12 étages dessinés à la main**,
 rallumez la Lanterne… puis plongez dans **l’Abîme**, sans fond.
 
-Jouable au clavier, à la souris et au doigt (téléphone, tablette). Tout est en français.
+Jouable au clavier, à la manette, à la souris et au doigt (téléphone, tablette). Tout est en français.
 
 ## Ce qu’il y a dedans
 
@@ -25,20 +25,21 @@ Jouable au clavier, à la souris et au doigt (téléphone, tablette). Tout est e
 
 ## Commandes
 
-| Action | Clavier | Tactile |
-|---|---|---|
-| Avancer / reculer | Z·W / S, ↑ / ↓ | ▲ ▼ ou glisser vers le haut / bas |
-| Pivoter | Q / E, ← / → | ↺ ↻ ou glisser à gauche / droite |
-| Pas de côté | A / D | ◀ ▶ |
-| Fouiller (murs secrets, notes) | Espace | Fouiller |
-| Carte · Équipe · Huile · Menu | M · I · L · Échap | boutons à gauche |
-| Menus, Morne, combat | Tab / Maj+Tab pour parcourir, Entrée ou Espace pour valider, Échap pour fermer ou annuler | toucher |
+| Action | Clavier | Manette | Tactile |
+|---|---|---|---|
+| Avancer / reculer | Z·W / S, ↑ / ↓ | croix ou stick ↑ / ↓ | ▲ ▼ ou glisser vers le haut / bas |
+| Pivoter | Q / E, ← / → | croix ou stick ← / → | ↺ ↻ ou glisser à gauche / droite |
+| Pas de côté | A / D | LB / RB | ◀ ▶ |
+| Fouiller (murs secrets, notes) | Espace | A | Fouiller |
+| Carte · Équipe · Huile · Menu | M · I · L · Échap | Y · Select · X · Start | boutons à gauche |
+| Combat : ordres automatiques du tour | R | LT / RT | Auto |
+| Menus, Morne, combat | Tab / Maj+Tab pour parcourir, Entrée ou Espace pour valider, Échap pour fermer ou annuler | croix ou stick vers le bouton voisin à l’écran, A pour valider, B pour fermer ou annuler, ← / → règlent curseurs et listes | toucher |
 
 ## Qualité
 
 - TypeScript strict, modules courts (règle ESLint : 400 lignes max par fichier) : `src/core` (règles pures,
   sans DOM), `src/data`, `src/render` (Three.js), `src/ui`, `src/game`, `src/audio`.
-- **Tests** (Vitest, ~326) : RNG, héros, chaque compétence de chaque classe, objets et consommables, combat
+- **Tests** (Vitest, ~349) : RNG, héros, chaque compétence de chaque classe, objets et consommables, combat
   (bouclier, rage des gardiens, fuite), IA des monstres (rangs, provocation, soigneurs), exploration et
   déplacement sur la grille (marche au hasard sur les 12 étages), ville, sauvegarde (corruption, troncature,
   stockage plein ou interdit, copie de secours, migration v1→v2), commandes, réglages, accessibilité de chaque
@@ -65,8 +66,18 @@ Jouable au clavier, à la souris et au doigt (téléphone, tablette). Tout est e
   piégé dans la fenêtre ouverte, Échap qui ne ferme que celle du dessus, combat où le focus suit les ordres
   et les cibles, contour visible à la navigation clavier) ; sur écran tactile, aucune cible sous 44 px.
   Vérifié par `tests/a11y.test.ts` et par une partie menée au clavier seul dans le navigateur (`e2e/a11y.mjs`,
-  `E2E_ONLY=a11y`).
+  `E2E_ONLY=a11y`). **Manette** (disposition standard, `src/game/gamepad.ts` et `padNav.ts`) : chaque bouton
+  rejoue la touche du clavier équivalente, donc les mêmes règles partout ; dans les menus, la croix va au
+  contrôle voisin à l’écran. Vérifié par `tests/gamepad.test.ts` et par une partie menée à la manette seule,
+  manette simulée (`e2e/manette.mjs`, `E2E_ONLY=manette`).
 - **CI GitHub Actions** : types, lint, tests, build, parcours navigateur ; déploiement GitHub Pages si tout est vert.
+
+## À décider par Kevin
+
+- Mémoriser entre deux sessions la baisse de qualité décidée par le mode Automatique (aujourd’hui, chaque
+  lancement repart du palier choisi).
+- Tirage de la forge : recharger la partie permet de relancer un tirage ; le figer serait un changement de règle.
+- Afficher les boutons de la manette dans l’aide du menu Halte (texte du jeu, aujourd’hui seul le clavier y figure).
 
 ## Appli Android
 

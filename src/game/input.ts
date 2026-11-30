@@ -1,4 +1,5 @@
-/** Clavier (touches physiques : ZQSD et WASD fonctionnent) et gestes tactiles. */
+/** Clavier (touches physiques : ZQSD et WASD fonctionnent), manette et gestes tactiles. */
+import { GamepadInput } from './padNav';
 
 export type Action = 'fwd' | 'back' | 'left' | 'right' | 'turnL' | 'turnR' | 'use' | 'map' | 'party' | 'menu' | 'oil' | 'auto' | 'confirm';
 
@@ -57,6 +58,8 @@ export class Input {
   private held = new Set<Action>();
   private repeatT = 0;
   private last: Action | null = null;
+  /** Manette : rejouée comme le clavier, lue à chaque image par `tick`. */
+  private pad: GamepadInput;
 
   /**
    * Les gestes sont écoutés sur toute la page : l’interface (calques plein
@@ -75,6 +78,9 @@ export class Input {
     window.addEventListener('keydown', this.down);
     window.addEventListener('keyup', this.up);
     window.addEventListener('blur', () => this.held.clear());
+    this.pad = new GamepadInput(exploring);
+    // onglet caché : la boucle ne lit plus la manette, rien ne doit rester tenu
+    document.addEventListener('visibilitychange', () => document.hidden && this.pad.release());
     let sx = 0;
     let sy = 0;
     let t0 = 0;
@@ -130,6 +136,7 @@ export class Input {
 
   /** Répétition douce des déplacements quand une touche reste enfoncée. */
   tick(dt: number, canRepeat: boolean): void {
+    this.pad.poll(dt);
     if (!this.last || !this.held.has(this.last)) return;
     if (!['fwd', 'back', 'left', 'right', 'turnL', 'turnR'].includes(this.last)) return;
     this.repeatT -= dt;
