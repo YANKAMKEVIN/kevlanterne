@@ -4,6 +4,7 @@
  * stockage interdit, gestes tactiles et écrans sur mobile.
  */
 import { a11y } from './a11y.mjs';
+import { manette } from './manette.mjs';
 import { perf } from './perf.mjs';
 import { visual } from './visual.mjs';
 import { BASE, canvasContrast, check, createGame, newPage, OUT, screen, state } from './lib.mjs';
@@ -176,11 +177,14 @@ async function mobileScreens(browser) {
 export async function checks(browser) {
   // E2E_ONLY=a11y : seulement le clavier et les cibles tactiles
   if (process.env.E2E_ONLY === 'a11y') return a11y(browser);
+  // E2E_ONLY=manette : seulement la partie à la manette
+  if (process.env.E2E_ONLY === 'manette') return manette(browser);
   await webgl(browser);
   await corruptedSave(browser);
   await noStorage(browser);
   await mobileScreens(browser);
   await a11y(browser);
+  await manette(browser);
   await visual(browser);
   await perf(browser);
 }
