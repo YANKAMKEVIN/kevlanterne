@@ -32,12 +32,13 @@ Jouable au clavier, à la souris et au doigt (téléphone, tablette). Tout est e
 | Pas de côté | A / D | ◀ ▶ |
 | Fouiller (murs secrets, notes) | Espace | Fouiller |
 | Carte · Équipe · Huile · Menu | M · I · L · Échap | boutons à gauche |
+| Menus, Morne, combat | Tab / Maj+Tab pour parcourir, Entrée ou Espace pour valider, Échap pour fermer ou annuler | toucher |
 
 ## Qualité
 
 - TypeScript strict, modules courts (règle ESLint : 400 lignes max par fichier) : `src/core` (règles pures,
   sans DOM), `src/data`, `src/render` (Three.js), `src/ui`, `src/game`, `src/audio`.
-- **Tests** (Vitest, ~305) : RNG, héros, chaque compétence de chaque classe, objets et consommables, combat
+- **Tests** (Vitest, ~326) : RNG, héros, chaque compétence de chaque classe, objets et consommables, combat
   (bouclier, rage des gardiens, fuite), IA des monstres (rangs, provocation, soigneurs), exploration et
   déplacement sur la grille (marche au hasard sur les 12 étages), ville, sauvegarde (corruption, troncature,
   stockage plein ou interdit, copie de secours, migration v1→v2), commandes, réglages, accessibilité de chaque
@@ -60,6 +61,11 @@ Jouable au clavier, à la souris et au doigt (téléphone, tablette). Tout est e
   3 niveaux de qualité, rendu 3D coupé hors du donjon et quand l’onglet est caché. En qualité « Automatique »,
   si les images ralentissent durablement (plus de 70 % au-delà de 28 ms), le jeu baisse d’un palier au premier
   moment calme et prévient le joueur ; un choix manuel n’est jamais modifié.
+- **Accessibilité** : jouable entièrement au clavier (fenêtres qui prennent le focus et le rendent, Tab
+  piégé dans la fenêtre ouverte, Échap qui ne ferme que celle du dessus, combat où le focus suit les ordres
+  et les cibles, contour visible à la navigation clavier) ; sur écran tactile, aucune cible sous 44 px.
+  Vérifié par `tests/a11y.test.ts` et par une partie menée au clavier seul dans le navigateur (`e2e/a11y.mjs`,
+  `E2E_ONLY=a11y`).
 - **CI GitHub Actions** : types, lint, tests, build, parcours navigateur ; déploiement GitHub Pages si tout est vert.
 
 ## Développer

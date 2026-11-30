@@ -12,31 +12,44 @@ import { clear, fmt, h, icon, ICONS, modal, toast } from './dom';
 import { drawMap, mapCompletion } from './mapView';
 import { itemLine } from './partyUi';
 import { backdrop } from './art';
+import { keepFocus, pushLayer } from './focus';
 
 /** Note trouvée dans le donjon, sur parchemin. */
 export function noteCard(root: HTMLElement, title: string, text: string, onClose: () => void = () => {}): void {
+  let open = true;
   const close = (): void => {
+    if (!open) return;
+    open = false;
     ov.remove();
-    document.removeEventListener('keydown', key, true);
+    pop();
     onClose();
   };
-  const key = (e: KeyboardEvent): void => {
-    if (['Escape', 'Enter', 'Space'].includes(e.code)) {
+  const card = h('div.note-card', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, h('h2', {}, title), ...text.split('\n').map((p) => h('p', { style: 'margin:0 0 8px' }, p)), h('button.btn', { onclick: close, 'data-btn': 'note-ok' }, 'Continuer'));
+  const ov = h('div.overlay', { onclick: (e: Event) => e.target === ov && close() }, card);
+  root.append(ov);
+  const pop = pushLayer(card, (e) => {
+    if (['Escape', 'Enter', 'Space', 'NumpadEnter'].includes(e.code)) {
       e.preventDefault();
-      e.stopPropagation();
       close();
     }
-  };
-  const ov = h('div.overlay', { onclick: (e: Event) => e.target === ov && close() }, h('div.note-card', {}, h('h2', {}, title), ...text.split('\n').map((p) => h('p', { style: 'margin:0 0 8px' }, p)), h('button.btn', { onclick: close, 'data-btn': 'note-ok' }, 'Continuer')));
-  root.append(ov);
-  document.addEventListener('keydown', key, true);
+  });
 }
 
 /** Carte complète de l’étage. */
 export function mapModal(root: HTMLElement, s: GameState, onClose: () => void): void {
   if (s.location.kind !== 'dungeon') return;
   const f = getFloor(s.location.floor, s.abyssSeed);
-  const m = modal(root, f.def.name, { wide: true, onClose });
+  // M ou Tab referment la carte ; l’écouteur part avec la fenêtre, quelle que soit la façon de la fermer
+  const m = modal(root, f.def.name, {
+    wide: true,
+    onClose,
+    onKey: (e, close) => {
+      if (e.code === 'KeyM' || e.code === 'Tab') {
+        e.preventDefault();
+        close();
+      }
+    },
+  });
   const c = h('canvas.map-canvas');
   const cell = Math.max(8, Math.min(26, Math.floor(Math.min(900 / f.w, 560 / f.h))));
   drawMap(c, s, f, { cell });
@@ -49,22 +62,13 @@ export function mapModal(root: HTMLElement, s: GameState, onClose: () => void): 
       h('span.faint', {}, '▲ montée · ▼ descente · ● or : coffre · ● bleu : fontaine · ● couleur de zone : autel · ! ennemi redoutable · ✎ note · ⚿ serrure · ⚷ clé'),
     ),
   );
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.code === 'KeyM' || e.code === 'Tab') {
-      e.preventDefault();
-      e.stopPropagation();
-      document.removeEventListener('keydown', onKey, true);
-      m.close();
-    }
-  };
-  document.addEventListener('keydown', onKey, true);
 }
 
 /** Récapitulatif de fin de combat. */
 export function resultsCard(root: HTMLElement, s: GameState, o: BattleOutcome, onClose: () => void): void {
   if (o.result === 'fled') return onClose();
   const win = o.result === 'win';
-  const m = modal(root, win ? 'Victoire' : 'La Compagnie est tombée', { onClose });
+  const m = modal(root, win ? 'Victoire' : 'La Compagnie est tombée', { onClose, onKey: enterCloses });
   if (!win) {
     m.body.append(
       h('p', {}, 'Des mineurs de Morne vous retrouvent, inconscients, au pied du Puits. Ils ont gardé une partie de votre or pour leur peine.'),
@@ -88,38 +92,32 @@ export function resultsCard(root: HTMLElement, s: GameState, o: BattleOutcome, o
   }
   const ok = h('button.btn.primary', { onclick: () => m.close(), 'data-btn': 'results-ok' }, 'Continuer');
   m.body.append(h('div.row', { style: 'margin-top:10px' }, h('div.spacer'), ok));
-  setTimeout(() => ok.focus(), 50);
-  const key = (e: KeyboardEvent): void => {
-    if (e.code === 'Enter' || e.code === 'Space') {
-      e.preventDefault();
-      document.removeEventListener('keydown', key, true);
-      m.close();
-    }
-  };
-  document.addEventListener('keydown', key, true);
+  ok.focus();
+}
+
+/** Entrée ou Espace valident la fenêtre (bouton Continuer / Prendre). */
+function enterCloses(e: KeyboardEvent, close: () => void): void {
+  if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
+    e.preventDefault();
+    close();
+  }
 }
 
 /** Coffre ouvert : affiche le contenu. */
 export function chestCard(root: HTMLElement, items: import('../core/types').Item[], gold: number, shards: number, onClose: () => void): void {
-  const m = modal(root, 'Coffre', { onClose });
+  const m = modal(root, 'Coffre', { onClose, onKey: enterCloses });
   m.body.append(h('div.row', {}, h('span.chip', {}, 'Or ', h('b', {}, `+${fmt(gold)}`)), shards ? h('span.chip', {}, 'Éclats ', h('b', {}, `+${shards}`)) : null));
   for (const it of items) m.body.append(itemLine(it, [h('span.faint', {}, RARITY_NAMES[it.rarity] ?? '')]));
   const ok = h('button.btn.primary', { onclick: () => m.close(), 'data-btn': 'chest-ok' }, 'Prendre');
   m.body.append(h('div.row', {}, h('div.spacer'), ok));
-  const key = (e: KeyboardEvent): void => {
-    if (e.code === 'Enter' || e.code === 'Space') {
-      e.preventDefault();
-      document.removeEventListener('keydown', key, true);
-      m.close();
-    }
-  };
-  document.addEventListener('keydown', key, true);
+  ok.focus();
 }
 
 /** Marchand ambulant croisé dans le donjon : consommables un peu plus chers, rachat du butin. */
 export function merchantModal(root: HTMLElement, s: GameState, name: string, onClose: () => void): void {
   const m = modal(root, name, { onClose });
-  const render = (): void => {
+  const render = (): void => keepFocus(m.body, draw);
+  const draw = (): void => {
     clear(m.body);
     m.body.append(h('p.dim', { style: 'margin:0;font-style:italic' }, '« Ah, des clients ! Ici-bas, tout se paie un peu plus cher… mais je rachète ce que vous trouvez. »'), h('span.chip', {}, 'Or ', h('b', {}, fmt(s.gold))));
     for (const id of ['soin', 'grandSoin', 'ferveur', 'huile', 'sel', 'braise', 'retour'] as ConsumableId[]) {
@@ -211,7 +209,7 @@ export function optionsModal(root: HTMLElement, st: Settings, apply: (s: Setting
   const smooth = h('input', { type: 'checkbox', checked: st.smoothMoves });
   smooth.addEventListener('change', () => apply({ ...st, smoothMoves: (st.smoothMoves = smooth.checked) }));
   grid.append(h('span', {}, 'Déplacements animés'), smooth);
-  m.body.append(grid, h('div.faint', { style: 'font-size:0.8rem;margin-top:10px' }, 'La qualité graphique s’applique au prochain chargement de l’étage.'));
+  m.body.append(grid, h('div.faint', { style: 'font-size:0.8rem;margin-top:10px' }, 'La qualité graphique change aussitôt : la vue du donjon est reconstruite.'));
 }
 
 /** Prologue et épilogue. */
@@ -243,20 +241,18 @@ export function storyScreen(root: HTMLElement, kind: 'intro' | 'ending', onDone:
     i += 1;
     if (i >= texts.length) {
       el.remove();
-      document.removeEventListener('keydown', key, true);
+      pop();
       onDone();
     } else show();
   };
-  const key = (e: KeyboardEvent): void => {
-    if (['Enter', 'Space', 'Escape'].includes(e.code)) {
+  next.addEventListener('click', adv);
+  root.append(el);
+  const pop = pushLayer(el, (e) => {
+    if (['Enter', 'NumpadEnter', 'Space', 'Escape'].includes(e.code)) {
       e.preventDefault();
-      e.stopPropagation();
       if (e.code === 'Escape') i = texts.length - 1;
       adv();
     }
-  };
-  next.addEventListener('click', adv);
-  document.addEventListener('keydown', key, true);
-  root.append(el);
+  });
   show();
 }

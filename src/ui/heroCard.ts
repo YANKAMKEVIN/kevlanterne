@@ -3,6 +3,7 @@ import { derive } from '../core/heroes';
 import type { ClassId, Hero, Status } from '../core/types';
 import { portraitUrl } from './art';
 import { h } from './dom';
+import { pressable } from './focus';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -92,5 +93,6 @@ export function heroCard(c: CardData, onClick?: () => void): HTMLElement {
   );
   if (ko) el.classList.add('ko');
   if (c.active) el.classList.add('active');
+  if (onClick) pressable(el, `${c.hero.name}, niveau ${c.hero.level}, ${Math.max(0, Math.round(c.hp))} sur ${c.maxHp} PV${ko ? ', tombé' : ''}`, onClick);
   return el;
 }
