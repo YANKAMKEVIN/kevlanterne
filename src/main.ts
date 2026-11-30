@@ -7,6 +7,8 @@ import { App } from './game/app';
 import { browserStore } from './game/settings';
 import type { GameState } from './core/types';
 import { descendTo } from './core/explore';
+import { audio } from './audio/audio';
+import { initNatif } from './native/natif';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ui = document.getElementById('ui') as HTMLElement;
@@ -36,5 +38,26 @@ window.__kevlanterne = {
     app.enterDungeon();
   },
 };
+
+/** Une fenêtre (pas l’écran de création, posé lui aussi sur un voile) ou un récit recouvre l’écran. */
+const couche = (): boolean => !!ui.querySelector('.overlay [role=dialog], .story');
+
+// Appli Android : bouton retour et mise en arrière-plan (sans effet dans le navigateur).
+initNatif({
+  etatRetour: () => ({ ecran: app.screen, couche: couche() }),
+  retour: (a) => {
+    if (a === 'titre') return app.showTitle();
+    // même effet qu’Échap : referme la fenêtre du dessus, ouvre la pause ou annule l’ordre en combat
+    const cible = document.activeElement instanceof HTMLElement ? document.activeElement : document.body;
+    cible.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+  },
+  veille: (on) => {
+    audio.sleep(on);
+    if (!on) return;
+    app.autosave();
+    // la WebView n’envoie pas toujours visibilitychange : la partie attend en pause au retour
+    if ((app.screen === 'dungeon' || app.screen === 'town') && !couche()) app.action('menu');
+  },
+});
 
 requestAnimationFrame(() => document.getElementById('loader')?.classList.add('done'));
