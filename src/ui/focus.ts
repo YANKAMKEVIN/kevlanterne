@@ -45,6 +45,15 @@ function onKeyDown(e: KeyboardEvent): void {
   if (!e.defaultPrevented) trapTab(top.el, e);
 }
 
+/** Fenêtre du dessus, celle qui reçoit les touches (manette : navigation limitée à elle). */
+export function topLayer(): HTMLElement | null {
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const el = stack[i]?.el;
+    if (el?.isConnected) return el;
+  }
+  return null;
+}
+
 /** Nombre de calques ouverts (tests). */
 export const layerCount = (): number => stack.filter((l) => l.el.isConnected).length;
 
