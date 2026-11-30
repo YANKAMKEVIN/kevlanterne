@@ -52,8 +52,9 @@ function pickSlot(root: HTMLElement, store: Store, mode: 'new' | 'load', hd: Tit
     if (mode === 'load' && !g) continue;
     list.append(
       h(
-        'div.item',
+        'button.item.slot-choice',
         {
+          type: 'button',
           onclick: () => {
             if (mode === 'new' && g && !window.confirm('Écraser cette sauvegarde ?')) return;
             m.close();

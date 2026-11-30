@@ -52,14 +52,14 @@ export class Hud {
       ib('oil', ICONS.oil, 'Huile', 'L'),
       ib('menu', ICONS.menu, 'Menu', 'Échap'),
     );
-    const pad = (a: Action, label: string, title: string) => h('button.btn', { onclick: () => act(a), title, 'data-act': a }, label);
+    const pad = (a: Action, label: string, title: string) => h('button.btn', { onclick: () => act(a), title, 'aria-label': title, 'data-act': a }, label);
     this.dpadEl = h(
       'div.dpad',
       {},
       pad('turnL', '↺', 'Pivoter à gauche (Q / ←)'),
       pad('fwd', '▲', 'Avancer (Z / W / ↑)'),
       pad('turnR', '↻', 'Pivoter à droite (E / →)'),
-      pad('left', '◀', 'Pas de côté à gauche (A / Q)'),
+      pad('left', '◀', 'Pas de côté à gauche (A)'),
       pad('back', '▼', 'Reculer (S / ↓)'),
       pad('right', '▶', 'Pas de côté à droite (D)'),
     );

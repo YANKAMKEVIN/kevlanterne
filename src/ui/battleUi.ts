@@ -9,6 +9,7 @@ import type { ConsumableId, GameState } from '../core/types';
 import type { DungeonView } from '../render/dungeonView';
 import { audio } from '../audio/audio';
 import { append, banner, clear, h, sleep } from './dom';
+import { pressable, usingKeyboard } from './focus';
 import { commandPanel, foeTitle, itemPanel, targetPanel } from './battleMenu';
 import type { CardData } from './heroCard';
 import { playEvents } from './battleFx';
@@ -43,7 +44,7 @@ export class BattleUi {
     const foes = b.fighters.filter((f) => f.side === 'foe');
     view.showFoes(foes.map((f) => ({ key: f.key, id: f.monsterId, row: f.row })));
     for (const f of foes) {
-      const tag = h('div.foe-tag', { onclick: () => this.clickFoe(f.key), 'data-foe': f.key });
+      const tag = pressable(h('div.foe-tag', { onclick: () => this.clickFoe(f.key), 'data-foe': f.key }), f.name, () => this.clickFoe(f.key));
       this.tags.set(f.key, tag);
       this.tagsEl.append(tag);
     }
@@ -102,7 +103,10 @@ export class BattleUi {
       ]);
       tag.title = foeTitle(def);
       tag.classList.toggle('dead', f.hp <= 0);
-      tag.classList.toggle('pick', !!this.pick && this.pick.kind === 'foe' && this.pick.valid.has(key));
+      const pickable = !!this.pick && this.pick.kind === 'foe' && this.pick.valid.has(key);
+      tag.classList.toggle('pick', pickable);
+      tag.tabIndex = pickable ? 0 : -1;
+      tag.setAttribute('aria-label', `${f.name}, niveau ${f.level}, ${Math.round(pct)} % de vie${pickable ? ' — cible possible' : ''}`);
     }
   }
 
@@ -152,11 +156,13 @@ export class BattleUi {
       items: () => this.showItems(f),
     });
     this.cmdEl.append(...panel);
+    this.focusPanel();
   }
 
   private showItems(f: Fighter): void {
     clear(this.cmdEl);
     this.cmdEl.append(...itemPanel(this.s, f, this.cmds, (id) => this.chooseItem(f, id), () => this.showCommands()));
+    this.focusPanel();
   }
 
   private chooseSkill(f: Fighter, sk: SkillDef): void {
@@ -193,6 +199,29 @@ export class BattleUi {
     clear(this.cmdEl);
     this.cmdEl.append(targetPanel(msg, () => this.showCommands()));
     this.refresh();
+    this.focusPanel();
+  }
+
+  /**
+   * Au clavier, le focus suit le combat : première cible possible pendant un
+   * ciblage, sinon premier ordre disponible (le panneau vient d’être reconstruit).
+   */
+  private focusPanel(): void {
+    if (!usingKeyboard()) return;
+    // premier tour : le panneau n’est pas encore dans la page
+    if (!this.el.isConnected) return queueMicrotask(() => this.el.isConnected && this.focusPanel());
+    const p = this.pick;
+    let el: HTMLElement | null | undefined;
+    if (p?.kind === 'foe') el = [...this.tags.entries()].find(([k]) => p.valid.has(k))?.[1];
+    else if (p) el = this.hud.heroEl(this.heroes().findIndex((f) => p.valid.has(f.key)));
+    el ??= this.cmdEl.querySelector<HTMLElement>('.grid .btn:not([disabled])') ?? this.cmdEl.querySelector<HTMLElement>('.btn');
+    el?.focus({ preventScroll: true });
+  }
+
+  /** Échap : annule un ciblage ou le menu des objets et revient aux ordres. */
+  cancel(): void {
+    if (this.busy || this.ended || this.auto) return;
+    if (this.pick || this.cmdEl.querySelector('[data-item]')) this.showCommands();
   }
 
   private clickFoe(key: string): void {

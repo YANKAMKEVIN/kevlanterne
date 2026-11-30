@@ -1022,6 +1022,11 @@ h3 {
 }
 .slots-list .item {
   cursor: pointer;
+  width: 100%;
+  text-align: left;
+}
+.slots-list .item:hover {
+  border-color: var(--line-strong);
 }
 
 /* ------------------------------------------------------------- mobile */
@@ -1280,5 +1285,35 @@ select option {
     min-width: 0;
     font-size: 0.72rem;
     padding: 3px 6px;
+  }
+}
+
+/* ------------------------------------------------- clavier et doigt */
+/* contour visible quand on navigue au clavier (jamais au clic ni au doigt) */
+:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 2px;
+}
+.modal:focus-visible,
+.note-card:focus-visible,
+.story:focus-visible {
+  outline: none;
+}
+.hero:focus-visible,
+.foe-tag:focus-visible {
+  outline-offset: 3px;
+  box-shadow: 0 0 18px rgba(255, 217, 143, 0.45);
+}
+/* écran tactile : toute cible fait au moins 44 × 44 px */
+@media (pointer: coarse) {
+  .btn.small,
+  .tab,
+  .opts select,
+  .create input {
+    min-height: 44px;
+  }
+  .btn.small.x,
+  .btn.small.ghost {
+    min-width: 44px;
   }
 }
