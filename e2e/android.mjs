@@ -82,7 +82,10 @@ try {
   await toucherVers(page, '[data-slot="0"]', "création de l'équipe (à nouveau)", () => !!document.querySelector('[data-cls=rodeuse]'));
   await tapOn(page, '[data-cls=rodeuse]');
   await toucherVers(page, '[data-btn=start]', 'prologue', () => !!document.querySelector('.story [data-btn=story-next]'));
-  await toucherVers(page, '[data-btn=story-next]', 'prologue : page suivante au toucher', () => !document.querySelector('.story') || window.__kevlanterne.screen() === 'town');
+  // « Suite » au doigt : la page suivante du prologue (son début change ; le texte peut s'écrire peu à peu).
+  await sleep(1500);
+  const page1 = await page.evaluate(() => (document.querySelector('.story p')?.textContent ?? '').slice(0, 24));
+  await toucherVers(page, '[data-btn=story-next]', 'prologue : page suivante au toucher', (t) => !document.querySelector('.story') || (document.querySelector('.story p')?.textContent ?? '').slice(0, 24) !== t, page1);
   if (await page.evaluate(() => !!document.querySelector('.story'))) await retourVers(page, 'retour pendant le prologue : arrivée à Morne', auCalme, 'town');
   else check(await until(page, 'arrivée à Morne', auCalme, 10000, 'town'), 'arrivée à Morne');
   const equipe = await page.evaluate(() => window.__kevlanterne.state().party.map((h) => h.cls));
