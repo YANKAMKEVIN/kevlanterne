@@ -9,6 +9,9 @@ import { BASE, check, newPage, screen, state } from './lib.mjs';
 function fakePad() {
   const IDX = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, back: 8, start: 9, up: 12, down: 13, left: 14, right: 15 };
   window.__pad = { down: [], axes: [0, 0], reads: 0 };
+  window.__errs = [];
+  window.addEventListener('error', (e) => window.__errs.push(String(e.message)));
+  window.addEventListener('unhandledrejection', (e) => window.__errs.push(String(e.reason)));
   const pad = {
     id: 'Manette de test (STANDARD GAMEPAD)',
     index: 0,
@@ -54,8 +57,19 @@ async function tap(page, key) {
         });
         const a = window.__kevlanterne.app;
         const pt0 = a.s?.stats.playTime ?? -1;
+        const rd0 = window.__pad.reads;
+        const fr0 = a.framesRendered;
         await new Promise((r) => setTimeout(r, 500));
         const pt1 = a.s?.stats.playTime ?? -1;
+        const rd1 = window.__pad.reads;
+        const fr1 = a.framesRendered;
+        let lightErr = 'aucune';
+        try {
+          a.view.setLight(0.5, false);
+          a.adapt.frame(16, a.settings.quality, a.view.quality.name, false);
+        } catch (err) {
+          lightErr = String(err?.stack ?? err).slice(0, 400);
+        }
         let frameErr = 'aucune';
         try {
           a.view.frame(0.016);
@@ -68,7 +82,8 @@ async function tap(page, key) {
         } catch (err) {
           tickErr = String(err?.stack ?? err).slice(0, 400);
         }
-        return { playTime: [pt0, pt1], frameErr, tickErr, readsAfterTick: window.__pad.reads, reads: window.__pad.reads, screen: a.screen, hidden: document.hidden, frames: a.framesRendered, raf5ms: raf, view: !!a.view, animating: a.view?.animating };
+        const rd2 = window.__pad.reads;
+        return { onerror: window.__errs, quality: a.view?.quality.name, reads500: rd1 - rd0, frames500: fr1 - fr0, readsByTick: rd2 - rd1, lightErr, playTime: [pt0, pt1], frameErr, tickErr, reads: window.__pad.reads, screen: a.screen, hidden: document.hidden, frames: a.framesRendered, raf5ms: raf, view: !!a.view, animating: a.view?.animating };
       });
       throw new Error(`manette non lue après « ${key} » : ${JSON.stringify(d)} ; erreurs : ${(page.__errors ?? []).slice(0, 5).join(' | ')} ; ${e.message}`);
     }
