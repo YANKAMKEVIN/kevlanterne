@@ -1,4 +1,5 @@
 /** Petites aides DOM, sans framework : création d’éléments, icônes, effets. */
+import { pushLayer } from './focus';
 
 type Child = Node | string | number | null | undefined | false;
 type Attrs = Record<string, string | number | boolean | EventListener | undefined | null>;
@@ -98,27 +99,46 @@ export function floatText(root: HTMLElement, x: number, y: number, text: string,
   setTimeout(() => el.remove(), 1050);
 }
 
-/** Fenêtre modale ; renvoie le corps et une fonction de fermeture. */
-export function modal(root: HTMLElement, title: string, opts: { onClose?: () => void; wide?: boolean; cls?: string } = {}): { body: HTMLElement; close: () => void; head: HTMLElement } {
+let dialogSeq = 0;
+
+export interface ModalOpts {
+  onClose?: () => void;
+  wide?: boolean;
+  cls?: string;
+  /** Touches propres à la fenêtre (Entrée pour valider…), actives tant qu’elle est au premier plan. */
+  onKey?: (e: KeyboardEvent, close: () => void) => void;
+}
+
+/**
+ * Fenêtre modale accessible (rôle dialog, focus piégé, Échap ferme la seule
+ * fenêtre du dessus) ; renvoie le corps et une fonction de fermeture, sans
+ * effet si la fenêtre est déjà fermée.
+ */
+export function modal(root: HTMLElement, title: string, opts: ModalOpts = {}): { body: HTMLElement; close: () => void; head: HTMLElement } {
+  let open = true;
   const close = (): void => {
+    if (!open) return;
+    open = false;
     ov.remove();
-    document.removeEventListener('keydown', esc, true);
+    pop();
     opts.onClose?.();
   };
-  const esc = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') {
-      e.stopPropagation();
-      close();
-    }
-  };
+  const id = `dlg-${++dialogSeq}`;
   const xBtn = h('button.btn.ghost.small.x', { onclick: close, 'aria-label': 'Fermer' }, icon(ICONS.close, 'ic'));
-  const head = h('header', {}, h('h2', {}, title), xBtn);
+  const head = h('header', {}, h('h2', { id }, title), xBtn);
   const body = h('div.scroll.col', { style: 'min-height:0;flex:1' });
-  const box = h('div.modal.panel.ornate', { style: opts.wide ? 'width:min(980px,100%)' : '' }, head, body);
+  const box = h('div.modal.panel.ornate', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': id, style: opts.wide ? 'width:min(980px,100%)' : '' }, head, body);
   if (opts.cls) box.classList.add(opts.cls);
   const ov = h('div.overlay', { onclick: (e: Event) => e.target === ov && close() }, box);
   root.append(ov);
-  document.addEventListener('keydown', esc, true);
+  const pop = pushLayer(box, (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+      return;
+    }
+    opts.onKey?.(e, close);
+  });
   return { body, close, head };
 }
 

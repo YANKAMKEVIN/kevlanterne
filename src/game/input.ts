@@ -50,6 +50,9 @@ export function swipeAllowed(target: EventTarget | null): boolean {
   return !el?.closest?.(INTERACTIVE);
 }
 
+/** Touches qui ont un rôle natif dans une page (navigation au clavier, activation des boutons). */
+export const NATIVE_KEYS = new Set(['Tab', 'Space', 'Enter', 'NumpadEnter']);
+
 export class Input {
   private held = new Set<Action>();
   private repeatT = 0;
@@ -59,9 +62,15 @@ export class Input {
    * Les gestes sont écoutés sur toute la page : l’interface (calques plein
    * écran) recouvre la vue 3D, un écouteur posé sur le canvas ne recevait rien.
    */
+  /**
+   * `exploring` dit si les touches natives (Tab, Espace, Entrée) servent au jeu
+   * (exploration, aucune fenêtre ouverte) ; sinon elles gardent leur rôle
+   * habituel : Tab parcourt les boutons, Espace et Entrée les activent.
+   */
   constructor(
     private onAction: (a: Action) => void,
     target: EventTarget = window,
+    private exploring: () => boolean = () => true,
   ) {
     window.addEventListener('keydown', this.down);
     window.addEventListener('keyup', this.up);
@@ -100,10 +109,13 @@ export class Input {
 
   private down = (e: KeyboardEvent): void => {
     const tag = (e.target as HTMLElement | null)?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     const a = actionForKey(e);
     if (!a) return;
-    if (a === 'map' || a === 'use') e.preventDefault();
+    if (NATIVE_KEYS.has(e.code)) {
+      if (!this.exploring()) return;
+      e.preventDefault();
+    }
     if (e.repeat) return;
     this.held.add(a);
     this.last = a;

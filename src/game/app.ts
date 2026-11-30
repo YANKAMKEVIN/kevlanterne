@@ -58,7 +58,7 @@ export class App {
       (a) => this.action(a),
       (i) => this.heroClick(i),
     );
-    this.input = new Input((a) => this.action(a));
+    this.input = new Input((a) => this.action(a), window, () => this.screen === 'dungeon' && !this.root.querySelector('.overlay, .story'));
     window.addEventListener('resize', () => this.resize());
     document.addEventListener('visibilitychange', () => document.hidden && this.autosave());
     window.addEventListener('pagehide', () => this.autosave());
@@ -220,6 +220,7 @@ export class App {
     if (!s) return;
     if (this.screen === 'battle') {
       if (a === 'auto') this.battle?.autoTurn();
+      if (a === 'menu') this.battle?.cancel();
       return;
     }
     if (this.screen === 'town') {
