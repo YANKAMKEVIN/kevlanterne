@@ -39,7 +39,25 @@ const focused = (page) =>
  * une image peut durer plus qu’un appui bref).
  */
 async function tap(page, key) {
-  const seen = (n) => page.waitForFunction((m) => window.__pad.reads >= m, n, { polling: 10 });
+  const seen = async (n) => {
+    try {
+      await page.waitForFunction((m) => window.__pad.reads >= m, n, { polling: 10, timeout: 20000 });
+    } catch (e) {
+      // la page ne lit plus la manette : dire ce qu’elle fait (diagnostic CI)
+      const d = await page.evaluate(async () => {
+        const raf = await new Promise((r) => {
+          let n = 0;
+          const t0 = performance.now();
+          const f = () => (++n < 5 ? requestAnimationFrame(f) : r(performance.now() - t0));
+          requestAnimationFrame(f);
+          setTimeout(() => r(-1), 3000);
+        });
+        const a = window.__kevlanterne.app;
+        return { reads: window.__pad.reads, screen: a.screen, hidden: document.hidden, frames: a.framesRendered, raf5ms: raf, view: !!a.view, animating: a.view?.animating };
+      });
+      throw new Error(`manette non lue après « ${key} » : ${JSON.stringify(d)} ; erreurs : ${(page.__errors ?? []).slice(0, 5).join(' | ')} ; ${e.message}`);
+    }
+  };
   const r0 = await page.evaluate((k) => ((window.__pad.down = [k]), window.__pad.reads), key);
   await seen(r0 + 2);
   const r1 = await page.evaluate(() => ((window.__pad.down = []), window.__pad.reads));
@@ -74,6 +92,7 @@ async function padTo(page, sel, max = 40) {
 
 export async function manette(browser) {
   const { ctx, page, errors } = await newPage(browser, { viewport: { width: 1280, height: 720 } }, fakePad);
+  page.__errors = errors;
   await page.goto(BASE);
   await page.waitForSelector('[data-btn=new]');
   await page.waitForTimeout(200);

@@ -36,6 +36,8 @@ jobs:
         run: npm run build
       - name: Navigateur Chromium
         run: npx playwright install --with-deps chromium
+      - name: TEMPORAIRE diagnostic manette (5 passages)
+        run: for i in 1 2 3 4 5; do E2E_ONLY=manette npm run e2e 2>&1 | grep -E "✗|manette non lue|vert|échec" || true; done
       - name: Parcours navigateur (bot complet, WebGL, mobile tactile, stockage hostile)
         run: npm run e2e
       - uses: actions/upload-artifact@v4
