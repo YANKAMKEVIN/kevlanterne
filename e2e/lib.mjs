@@ -13,19 +13,31 @@ export const LAUNCH = {
   ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}),
 };
 
+let serverExited = false;
+
 export function startServer() {
   const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'pipe' });
+  server.on('exit', () => (serverExited = true));
   const stop = () => server.kill('SIGTERM');
   process.on('exit', stop);
   return stop;
 }
 
+/**
+ * Attend notre serveur. Machine partagée : si le port est déjà pris, le nôtre
+ * s’arrête (--strictPort) et on refuse de tester la page d’un autre projet.
+ */
 export async function waitServer() {
   for (let i = 0; i < 60; i++) {
+    if (serverExited) throw new Error(`Le serveur de prévisualisation n’a pas démarré : port ${PORT} déjà pris ? (E2E_PORT pour en choisir un autre)`);
     try {
       const r = await fetch(BASE);
-      if (r.ok) return;
-    } catch {
+      if (r.ok) {
+        if (!(await r.text()).includes('<title>Lanterne Noire')) throw new Error(`Le port ${PORT} sert une autre page que Lanterne Noire`);
+        return;
+      }
+    } catch (e) {
+      if (String(e.message).includes('autre page')) throw e;
       /* pas encore prêt */
     }
     await new Promise((r) => setTimeout(r, 500));
