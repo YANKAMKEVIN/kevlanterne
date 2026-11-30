@@ -53,7 +53,22 @@ async function tap(page, key) {
           setTimeout(() => r(-1), 3000);
         });
         const a = window.__kevlanterne.app;
-        return { reads: window.__pad.reads, screen: a.screen, hidden: document.hidden, frames: a.framesRendered, raf5ms: raf, view: !!a.view, animating: a.view?.animating };
+        const pt0 = a.s?.stats.playTime ?? -1;
+        await new Promise((r) => setTimeout(r, 500));
+        const pt1 = a.s?.stats.playTime ?? -1;
+        let frameErr = 'aucune';
+        try {
+          a.view.frame(0.016);
+        } catch (err) {
+          frameErr = String(err?.stack ?? err).slice(0, 400);
+        }
+        let tickErr = 'aucune';
+        try {
+          a.input.tick(0.016, true);
+        } catch (err) {
+          tickErr = String(err?.stack ?? err).slice(0, 400);
+        }
+        return { playTime: [pt0, pt1], frameErr, tickErr, readsAfterTick: window.__pad.reads, reads: window.__pad.reads, screen: a.screen, hidden: document.hidden, frames: a.framesRendered, raf5ms: raf, view: !!a.view, animating: a.view?.animating };
       });
       throw new Error(`manette non lue après « ${key} » : ${JSON.stringify(d)} ; erreurs : ${(page.__errors ?? []).slice(0, 5).join(' | ')} ; ${e.message}`);
     }
