@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'e2e/out', 'art', 'android', 'mobile', 'e2e/android*.mjs', 'capacitor.config.json'] },
+  { ignores: ['dist', 'node_modules', 'e2e/out', 'art', 'android', 'ios', 'mobile', 'e2e/android*.mjs', 'e2e/ios.mjs', 'capacitor.config.json'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
