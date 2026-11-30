@@ -39,7 +39,11 @@ const focused = (page) =>
  * une image peut durer plus qu’un appui bref).
  */
 async function tap(page, key) {
-  const seen = (n) => page.waitForFunction((m) => window.__pad.reads >= m, n, { polling: 10 });
+  // La page lit la manette une fois par image. Juste après l’entrée dans le
+  // donjon, le rendu logiciel de la CI (SwiftShader) prépare ses shaders et ne
+  // fait que quelques images en 30 s (mesuré : 6 images en 20 s, puis ~18
+  // images/s une fois chaud) : l’attente se compte en images, pas en millisecondes.
+  const seen = (n) => page.waitForFunction((m) => window.__pad.reads >= m, n, { timeout: 120000 });
   const r0 = await page.evaluate((k) => ((window.__pad.down = [k]), window.__pad.reads), key);
   await seen(r0 + 2);
   const r1 = await page.evaluate(() => ((window.__pad.down = []), window.__pad.reads));
@@ -135,7 +139,9 @@ export async function manette(browser) {
   check(await padTo(page, '[data-floor="1"]'), `manette : « Descendre » atteint (${await focused(page)})`);
   await tap(page, 'a');
   await page.waitForFunction(() => window.__kevlanterne.screen() === 'dungeon');
-  await page.waitForTimeout(700);
+  // vue 3D « chaude » : des images s’enchaînent (voir `tap`)
+  const f0 = await page.evaluate(() => window.__kevlanterne.app.framesRendered);
+  await page.waitForFunction((n) => window.__kevlanterne.app.framesRendered >= n + 20, f0, { timeout: 120000 });
   await page.evaluate(() => document.querySelectorAll('.overlay').forEach((o) => o.remove()));
   await page.waitForTimeout(100);
 
