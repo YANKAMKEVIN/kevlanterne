@@ -97,6 +97,22 @@ async function keyboardGame(browser) {
   await page.waitForTimeout(100);
   check(!(await page.$('.map-canvas')), 'clavier : M referme la carte');
 
+  // options ouvertes dans le donjon : la qualité change aussitôt (comme l’annonce la fenêtre)
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.overlay');
+  await page.locator('.overlay .btn', { hasText: 'Options' }).focus();
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.opts select');
+  const q0 = await page.evaluate(() => window.__kevlanterne.app.view.quality.name);
+  const target = q0 === 'basse' ? 'haute' : 'basse';
+  await page.selectOption('.opts select', target);
+  await page.waitForTimeout(200);
+  const q1 = await page.evaluate(() => window.__kevlanterne.app.view?.quality.name);
+  check(q1 === target, `options dans le donjon : qualité appliquée aussitôt (${q0} → ${q1})`);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(50);
+  check(!(await page.$('.overlay')), 'clavier : Échap referme les options dans le donjon');
+
   // combat entièrement au clavier : le focus suit les ordres et les cibles
   await page.evaluate(() => {
     const a = window.__kevlanterne.app;

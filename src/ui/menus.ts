@@ -209,7 +209,7 @@ export function optionsModal(root: HTMLElement, st: Settings, apply: (s: Setting
   const smooth = h('input', { type: 'checkbox', checked: st.smoothMoves });
   smooth.addEventListener('change', () => apply({ ...st, smoothMoves: (st.smoothMoves = smooth.checked) }));
   grid.append(h('span', {}, 'Déplacements animés'), smooth);
-  m.body.append(grid, h('div.faint', { style: 'font-size:0.8rem;margin-top:10px' }, 'La qualité graphique s’applique au prochain chargement de l’étage.'));
+  m.body.append(grid, h('div.faint', { style: 'font-size:0.8rem;margin-top:10px' }, 'La qualité graphique change aussitôt : la vue du donjon est reconstruite.'));
 }
 
 /** Prologue et épilogue. */
