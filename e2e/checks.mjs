@@ -4,6 +4,7 @@
  * stockage interdit, gestes tactiles et écrans sur mobile.
  */
 import { a11y } from './a11y.mjs';
+import { grille } from './grille.mjs';
 import { manette } from './manette.mjs';
 import { perf } from './perf.mjs';
 import { visual } from './visual.mjs';
@@ -179,6 +180,9 @@ export async function checks(browser) {
   if (process.env.E2E_ONLY === 'a11y') return a11y(browser);
   // E2E_ONLY=manette : seulement la partie à la manette
   if (process.env.E2E_ONLY === 'manette') return manette(browser);
+  // E2E_ONLY=grille : seulement la grille top 10 (accueil, premier pas guidé, contrastes, cibles)
+  if (process.env.E2E_ONLY === 'grille') return grille(browser);
+  await grille(browser);
   await webgl(browser);
   await corruptedSave(browser);
   await noStorage(browser);
