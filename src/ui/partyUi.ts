@@ -1,5 +1,5 @@
 import { CLASSES } from '../data/classes';
-import { CONSUMABLES, RARITY_NAMES, UNIQUE_BY_ID } from '../data/items';
+import { CONSUMABLES, RARITY_MARKS, RARITY_NAMES, UNIQUE_BY_ID } from '../data/items';
 import { skill as skillDef } from '../data/skills';
 import { castField, fieldSkills, useField } from '../core/field';
 import { derive, knownSkills, SLOTS, xpForLevel } from '../core/heroes';
@@ -13,6 +13,12 @@ import { keepFocus } from './focus';
 
 export const SLOT_NAMES: Record<Slot, string> = { arme: 'Arme', armure: 'Armure', tete: 'Tête', acc: 'Bijou' };
 
+/** Signe de rareté devant un nom d’objet (rien pour un objet commun). */
+function rarityMark(it: Item): HTMLElement | null {
+  const mark = RARITY_MARKS[it.rarity];
+  return mark ? h('span.rar-mark', { title: RARITY_NAMES[it.rarity] ?? '' }, `${mark} `) : null;
+}
+
 export function itemLine(it: Item, extra: (HTMLElement | string | null)[] = [], cmp?: number): HTMLElement {
   const bon = describeBonuses(it).join(' · ');
   const u = it.unique ? UNIQUE_BY_ID[it.unique] : undefined;
@@ -22,7 +28,7 @@ export function itemLine(it: Item, extra: (HTMLElement | string | null)[] = [], 
     h(
       'div',
       { style: 'min-width:0' },
-      h('div.nm', { class: `rar${it.rarity}` }, it.name, it.plus ? ` +${it.plus}` : ''),
+      h('div.nm', { class: `rar${it.rarity}` }, rarityMark(it), it.name, it.plus ? ` +${it.plus}` : ''),
       h('div.bon', {}, `${SLOT_NAMES[baseOf(it).slot]} · ${bon || 'aucun bonus'}`),
       cmp !== undefined && cmp !== 0 ? h('div.bon', { class: cmp > 0 ? 'cmp-up' : 'cmp-down' }, cmp > 0 ? `▲ meilleur (+${cmp})` : `▼ moins bon (${cmp})`) : null,
     ),
@@ -108,7 +114,7 @@ function equipTab(s: GameState, idx: number, render: () => void, msg: (t: string
         'div.slotline',
         {},
         h('span.lbl', {}, SLOT_NAMES[slot]),
-        it ? h('span', { class: `rar${it.rarity}` }, `${it.name}${it.plus ? ` +${it.plus}` : ''}`) : h('span.faint', {}, '— vide —'),
+        it ? h('span', { class: `rar${it.rarity}` }, rarityMark(it), `${it.name}${it.plus ? ` +${it.plus}` : ''}`) : h('span.faint', {}, '— vide —'),
         h('div.spacer'),
         it ? h('span.faint', { style: 'font-size:0.78rem' }, describeBonuses(it).join(' · ')) : null,
         it ? h('button.btn.small.ghost', { onclick: () => (msg(unequip(s, idx, slot).msg), render()) }, 'Retirer') : null,

@@ -36,6 +36,8 @@ export const MATERIALS = ['Fer', 'Acier gris', 'Argent-sel', 'Bronze noyé', 'La
 export const MAX_TIER = MATERIALS.length;
 
 export const RARITY_NAMES = ['Commun', 'Raffiné', 'Rare', 'Épique', 'Légendaire'];
+/** Signe de chaque rareté, affiché devant le nom : la couleur n’est jamais seule à la dire. */
+export const RARITY_MARKS = ['', '◆', '◆◆', '◆◆◆', '★'];
 export const RARITY_COLORS = ['#c9c2b4', '#7fd08a', '#6fb4ff', '#c58cff', '#ffb347'];
 
 export interface AffixDef {
