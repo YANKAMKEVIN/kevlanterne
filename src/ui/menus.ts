@@ -1,18 +1,18 @@
 import { CONSUMABLES, RARITY_NAMES } from '../data/items';
-import { CLASSES } from '../data/classes';
-import { skill as skillDef } from '../data/skills';
 import { getFloor } from '../core/floor';
-import type { BattleOutcome } from '../core/battleFlow';
 import { sellValue } from '../core/items';
 import { sellItem } from '../core/town';
 import type { ConsumableId, GameState } from '../core/types';
 import type { Settings } from '../game/settings';
 import { audio } from '../audio/audio';
 import { clear, fmt, h, icon, ICONS, modal, toast } from './dom';
-import { drawMap, mapCompletion } from './mapView';
+import { drawMap, MAP_LEGEND, mapCompletion } from './mapView';
 import { itemLine } from './partyUi';
 import { backdrop } from './art';
 import { keepFocus, pushLayer } from './focus';
+import { enterCloses } from './results';
+
+export { resultsCard } from './results';
 
 /** Note trouvée dans le donjon, sur parchemin. */
 export function noteCard(root: HTMLElement, title: string, text: string, onClose: () => void = () => {}): void {
@@ -59,48 +59,9 @@ export function mapModal(root: HTMLElement, s: GameState, onClose: () => void): 
       'div.row',
       { style: 'flex-wrap:wrap;font-size:0.82rem;margin-top:6px' },
       h('span.chip', {}, 'Exploré ', h('b', {}, `${Math.round(mapCompletion(s, f) * 100)} %`)),
-      h('span.faint', {}, '▲ montée · ▼ descente · ● or : coffre · ● bleu : fontaine · ● couleur de zone : autel · ! ennemi redoutable · ✎ note · ⚿ serrure · ⚷ clé'),
+      h('span.faint', {}, MAP_LEGEND),
     ),
   );
-}
-
-/** Récapitulatif de fin de combat. */
-export function resultsCard(root: HTMLElement, s: GameState, o: BattleOutcome, onClose: () => void): void {
-  if (o.result === 'fled') return onClose();
-  const win = o.result === 'win';
-  const m = modal(root, win ? 'Victoire' : 'La Compagnie est tombée', { onClose, onKey: enterCloses });
-  if (!win) {
-    m.body.append(
-      h('p', {}, 'Des mineurs de Morne vous retrouvent, inconscients, au pied du Puits. Ils ont gardé une partie de votre or pour leur peine.'),
-      h('p.dim', {}, `Or perdu : ${fmt(-o.gold)}. Vos héros se réveillent à Morne avec peu de forces : passez à l’auberge.`),
-    );
-  } else {
-    const chips = h('div.row', { style: 'flex-wrap:wrap' }, h('span.chip', {}, 'Expérience ', h('b', {}, `+${fmt(o.xp)}`)), h('span.chip', {}, 'Or ', h('b', {}, `+${fmt(o.gold)}`)), o.shards ? h('span.chip', {}, 'Éclats ', h('b', {}, `+${o.shards}`)) : null);
-    m.body.append(chips);
-    for (const lu of o.levelUps) {
-      const hero = s.party.find((x) => x.id === lu.hero);
-      if (!hero) continue;
-      m.body.append(h('div.item', {}, h('div', {}, h('div.nm', { style: `color:${CLASSES[hero.cls].color}` }, `${hero.name} atteint le niveau ${lu.level} !`), lu.learned.length ? h('div.bon', {}, `Nouvelle compétence : ${lu.learned.map((id) => skillDef(id).name).join(', ')}`) : null)));
-    }
-    if (o.levelUps.length) audio.play('level');
-    if (o.items.length) {
-      m.body.append(h('h3', {}, 'Butin'));
-      for (const it of o.items) m.body.append(itemLine(it, [h('span.faint', {}, RARITY_NAMES[it.rarity] ?? '')]));
-      if (o.items.some((it) => it.rarity >= 3)) audio.play('chest');
-    }
-    if (o.wick) m.body.append(h('p', { style: 'color:var(--gold-hi);font-family:var(--font-title)' }, `Mèche de la Lanterne Noire retrouvée (${o.wick}/4) !`));
-  }
-  const ok = h('button.btn.primary', { onclick: () => m.close(), 'data-btn': 'results-ok' }, 'Continuer');
-  m.body.append(h('div.row', { style: 'margin-top:10px' }, h('div.spacer'), ok));
-  ok.focus();
-}
-
-/** Entrée ou Espace valident la fenêtre (bouton Continuer / Prendre). */
-function enterCloses(e: KeyboardEvent, close: () => void): void {
-  if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
-    e.preventDefault();
-    close();
-  }
 }
 
 /** Coffre ouvert : affiche le contenu. */
