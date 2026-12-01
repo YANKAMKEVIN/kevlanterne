@@ -113,7 +113,7 @@ describe('sauvegarde : corruption', () => {
     }
   });
   it('v1 sans partie : migration sans plantage, puis rejet propre (équipe absente)', () => {
-    expect(migrate({ version: 1 })).toMatchObject({ version: 2 });
+    expect(migrate({ version: 1 })).toMatchObject({ version: SAVE_VERSION });
     expect(() => decode(JSON.stringify({ data: { version: 1 } }))).toThrow(/Équipe absente/);
   });
   it('la migration ne modifie pas l’objet d’origine et produit la version courante', () => {
