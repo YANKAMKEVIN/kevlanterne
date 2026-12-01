@@ -1,8 +1,9 @@
 import { runBot, type BotReport } from '../core/bot';
 import { startBattle, type BattleOutcome, type BattleSession } from '../core/battleFlow';
 import { descendTo, here, type ExploreEvent } from '../core/explore';
+import { guideTarget, settleGuide } from '../core/guide';
 import { hashSeed } from '../core/rng';
-import { readSlot, writeSlot, type Store } from '../core/save';
+import { readSlot, SLOT_COUNT, writeSlot, type Store } from '../core/save';
 import { isDark, lanternCap, newGame } from '../core/state';
 import { arriveInTown, type Waypoint } from '../core/town';
 import type { GameState } from '../core/types';
@@ -10,11 +11,14 @@ import { DungeonView } from '../render/dungeonView';
 import { audio } from '../audio/audio';
 import { BattleUi } from '../ui/battleUi';
 import { banner, clear, toast } from '../ui/dom';
+import { GuideHand } from '../ui/guideHand';
 import { Hud } from '../ui/hud';
-import { chestCard, merchantModal, noteCard, optionsModal, pauseMenu, resultsCard, storyScreen } from '../ui/menus';
+import { chestCard, merchantModal, noteCard, optionsModal, pauseMenu, storyScreen } from '../ui/menus';
+import { resultsCard } from '../ui/results';
 import { openParty } from '../ui/partyUi';
 import { createScreen, titleScreen } from '../ui/screens';
 import { TownUi } from '../ui/townUi';
+import { defaultPicks } from '../data/classes';
 import { fieldAction } from './fieldActions';
 import { AdaptiveQuality } from './adaptive';
 import { applyFieldEvents, type FieldCtx } from './fieldEvents';
@@ -31,6 +35,7 @@ export class App {
   settings: Settings;
   private view: DungeonView | null = null;
   private hud: Hud;
+  private guide: GuideHand;
   private town: TownUi | null = null;
   private battle: BattleUi | null = null;
   private layer: HTMLElement;
@@ -58,6 +63,7 @@ export class App {
       (a) => this.action(a),
       (i) => this.heroClick(i),
     );
+    this.guide = new GuideHand(this.hud.el);
     this.input = new Input((a) => this.action(a), window, () => this.screen === 'dungeon' && !this.root.querySelector('.overlay, .story'));
     window.addEventListener('resize', () => this.resize());
     document.addEventListener('visibilitychange', () => document.hidden && this.autosave());
@@ -88,6 +94,7 @@ export class App {
     this.layer.append(
       titleScreen(this.store, this.settings.lastSlot, {
         continue: (slot) => this.load(slot),
+        play: () => this.quickStart(),
         newGame: (slot) => this.showCreate(slot),
         options: () => this.options(),
       }),
@@ -107,6 +114,19 @@ export class App {
         () => this.showTitle(),
       ),
     );
+  }
+
+  /**
+   * Départ rapide d’un nouveau joueur : la Compagnie proposée par défaut, en
+   * difficulté normale, sur le premier emplacement libre, et directement au
+   * premier étage du Puits, où la main fantôme montre le premier pas.
+   */
+  quickStart(): void {
+    const free = Array.from({ length: SLOT_COUNT }, (_, i) => readSlot(this.store, i)).findIndex((x) => !x.file && !x.error);
+    const seed = hashSeed(`${Date.now()}-${Math.random()}`);
+    this.start(newGame({ seed, party: defaultPicks(), difficulty: 'normal' }), Math.max(0, free));
+    descendTo(this.s as GameState, { floor: 1, x: -1, y: -1 });
+    this.enterDungeon();
   }
 
   /** Démarre une partie (nouvelle ou chargée) sur un emplacement. */
@@ -191,7 +211,15 @@ export class App {
     this.hud.update(s);
     banner(this.layer, f.def.name);
     this.hud.log(f.def.intro, 'lore');
+    this.syncGuide();
     this.autosave();
+  }
+
+  /** Main fantôme du premier pas : affichée tant que l’équipe n’a pas marché. */
+  private syncGuide(): void {
+    const s = this.s;
+    if (s && settleGuide(s)) this.autosave();
+    this.guide.show(s && this.screen === 'dungeon' ? guideTarget(s) : null);
   }
 
   /** Recale la vue 3D sur la case courante (sans animation) ; renvoie l’étage. */
@@ -265,7 +293,9 @@ export class App {
     const v = this.view;
     if (!s || !v) return;
     const ctx: FieldCtx = { s, view: v, hud: this.hud, layer: this.layer, autosave: () => this.autosave(), goTown: (m) => this.goTown(m), defer: (e) => this.queue.push(e) };
-    if (!applyFieldEvents(ev, ctx)) return;
+    const go = applyFieldEvents(ev, ctx);
+    this.syncGuide();
+    if (!go) return;
     v.sync(s, here(s).f);
     this.hud.update(s);
     this.busyUntil = performance.now() + 60;
@@ -305,27 +335,29 @@ export class App {
     if (!s || !v) return;
     this.setScreen('battle');
     v.shake();
+    this.guide.show(null);
     this.battle = new BattleUi(s, sess, v, this.hud, () => this.settings.battleSpeed, (o, se) => this.endBattle(o, se));
     this.layer.append(this.battle.el);
   }
 
-  private endBattle(o: BattleOutcome, _sess: BattleSession): void {
+  private endBattle(o: BattleOutcome, sess: BattleSession): void {
     const s = this.s;
     if (!s) return;
     setTimeout(() => {
       this.battle?.dispose();
       this.battle = null;
       if (o.result === 'lose') {
-        resultsCard(this.root, s, o, () => this.goTown([]));
+        resultsCard(this.root, s, o, () => this.goTown([]), sess.battle);
         return;
       }
       this.setScreen('dungeon');
       this.syncView();
       this.hud.update(s);
+      this.syncGuide();
       this.autosave();
       resultsCard(this.root, s, o, () => {
         if (o.ending) storyScreen(this.root, 'ending', () => this.goTown(['La Lanterne Noire brûle de nouveau. Le monte-charge descend désormais jusqu’à l’Abîme.']));
-      });
+      }, sess.battle);
     }, 700 / this.settings.battleSpeed);
   }
 

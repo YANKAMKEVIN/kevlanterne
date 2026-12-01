@@ -207,3 +207,8 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 export const CLASS_IDS = Object.keys(CLASSES) as ClassId[];
 export const DEFAULT_PARTY: ClassId[] = ['lame', 'gardien', 'lumen', 'arcaniste'];
 export const MAX_LEVEL = 50;
+
+/** Compagnie proposée par défaut (création et départ rapide) : classes et prénoms. */
+export function defaultPicks(): { cls: ClassId; name: string }[] {
+  return DEFAULT_PARTY.map((cls, i) => ({ cls, name: CLASSES[cls].names[i % CLASSES[cls].names.length] ?? CLASSES[cls].name }));
+}

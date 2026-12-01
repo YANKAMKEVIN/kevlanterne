@@ -1,0 +1,189 @@
+/* Lanterne Noire — mise à niveau « grille top 10 » : accueil sous le pouce,
+   premier pas guidé, cartes de résultat en cascade, contrastes et cibles. */
+
+/* ------------------------------------------------------------ contrastes */
+:root {
+  /* texte estompé : 4,5:1 au moins sur le noir chaud et les panneaux */
+  --text-faint: #968872;
+}
+.version {
+  color: var(--text-dim);
+  text-shadow: 0 1px 3px #000;
+}
+/* chiffres blancs sur les barres de vie et de ferveur : gras, contour sombre */
+.bar2 span {
+  font-weight: 700;
+  -webkit-text-stroke: 3px #120d0a;
+  paint-order: stroke fill;
+  text-shadow: none;
+}
+.dpad .btn {
+  opacity: 1;
+}
+/* bon et mauvais restent distincts pour les daltoniens (ΔE ≥ 10), et le texte le dit aussi */
+.log .good,
+.st.good {
+  color: #9ee8c0;
+}
+.log .bad,
+.st.bad {
+  color: #ffa070;
+}
+.rar-mark {
+  letter-spacing: -0.1em;
+  font-size: 0.85em;
+}
+
+/* --------------------------------------------------------------- accueil */
+/* un seul gros bouton d’action, centré à 75 % de la hauteur, sous le pouce */
+.title-screen .menu {
+  position: absolute;
+  left: 50%;
+  top: calc(75.5% - 30px);
+  transform: translateX(-50%);
+  margin: 0;
+  width: min(340px, calc(100vw - 32px));
+  gap: 12px;
+}
+.title-screen .menu .btn.cta {
+  min-height: 60px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  box-shadow: 0 0 28px rgba(255, 180, 80, 0.35), 0 4px 14px rgba(0, 0, 0, 0.6);
+}
+.menu-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.title-screen .menu .menu-more .btn {
+  width: auto;
+  flex: 1 1 0;
+  min-width: max-content;
+  font-size: 0.85rem;
+  padding: 0.4em 0.8em;
+}
+
+/* ---------------------------------------------------- premier pas guidé */
+.hud > .guide-veil {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 85% 80%, rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.55) 55%);
+}
+/* le reste s’assombrit par un filtre (une animation d’entrée en « both » écraserait l’opacité) */
+.hud.guiding > :not(.dpad):not(.guide-veil),
+.hud.guiding .dpad > .btn:not(.guide-target) {
+  filter: brightness(0.42) saturate(0.7);
+  transition: filter 0.3s;
+}
+.dpad .btn.guide-target {
+  position: relative;
+  z-index: 2;
+  border-color: var(--gold-hi);
+  box-shadow: 0 0 0 2px var(--gold-hi), 0 0 26px 6px rgba(255, 200, 110, 0.6);
+  animation: guide-glow 1.2s ease-in-out infinite;
+}
+@keyframes guide-glow {
+  50% {
+    box-shadow: 0 0 0 2px var(--gold-hi), 0 0 10px 2px rgba(255, 200, 110, 0.3);
+  }
+}
+/* main qui descend vers la commande : son corps reste au-dessus du pavé, rien ne la touche */
+.guide-hand {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+  left: calc(50% - 28px);
+  top: calc(30% - 46px);
+  pointer-events: none;
+  fill: #fff3dc;
+  stroke: #1b1209;
+  stroke-width: 2.5;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.75));
+  transform: rotate(180deg);
+  animation: guide-tap 1.2s ease-in-out infinite;
+}
+@keyframes guide-tap {
+  0%,
+  100% {
+    transform: translateY(-10px) rotate(180deg);
+  }
+  50% {
+    transform: translateY(0) rotate(180deg) scale(0.92);
+  }
+}
+.guide-hint {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 58px);
+  max-width: min(300px, calc(100vw - 32px));
+  background: rgba(14, 12, 16, 0.95);
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: var(--gold-hi);
+  font-size: 1.05rem;
+  text-align: right;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--shadow);
+}
+
+.guide-hint b,
+.guide-hint small {
+  display: block;
+}
+.guide-hint small {
+  color: var(--text);
+  font-size: 0.8rem;
+}
+
+/* ------------------------------------------------- fin de combat */
+.result-win h2 {
+  color: var(--gold-hi);
+}
+.modal .lead {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+.modal .next-reward {
+  margin: 4px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--gold-hi);
+  font-family: var(--font-title);
+  font-size: 0.92rem;
+}
+/* les éléments arrivent l’un après l’autre, toutes les 0,3 s, avec un léger rebond */
+.cascade {
+  animation: cascade-in 0.38s cubic-bezier(0.2, 1.5, 0.45, 1) both;
+  animation-delay: calc(var(--i, 0) * 0.3s);
+}
+@keyframes cascade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+
+/* ------------------------------------------------------------- doigt */
+@media (pointer: coarse) {
+  .cmd .row .btn,
+  .foe-tag {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cascade {
+    animation: none;
+  }
+  .guide-hand,
+  .dpad .btn.guide-target {
+    animation: none;
+  }
+}
