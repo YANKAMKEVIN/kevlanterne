@@ -9,6 +9,7 @@
  *
  * E2E_ONLY=grille : seulement ce parcours.
  */
+/* global Element, innerWidth, innerHeight */
 import { BASE, check, newPage, OUT, screen, state } from './lib.mjs';
 
 const PHONE = { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, reducedMotion: 'no-preference' };
@@ -111,8 +112,6 @@ async function lowContrast(page) {
     [png.toString('base64'), items],
   );
 }
-
-const centreOf = (box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 
 async function phone(browser) {
   const { ctx, page, errors } = await newPage(browser, PHONE);
