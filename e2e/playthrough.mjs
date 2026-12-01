@@ -180,7 +180,7 @@ try {
   await waitServer();
   const browser = await chromium.launch(LAUNCH);
   // E2E_ONLY=checks : seulement les vérifications ciblées (itération locale rapide)
-  if (!['checks', 'a11y', 'manette'].includes(process.env.E2E_ONLY)) {
+  if (!['checks', 'a11y', 'manette', 'grille'].includes(process.env.E2E_ONLY)) {
     await desktop(browser);
     await mobile(browser);
   }

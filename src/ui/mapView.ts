@@ -75,16 +75,37 @@ export function drawMap(c: HTMLCanvasElement, s: GameState, f: Floor, o: MapOpts
   if (loc) arrow(g, X(px) + cs / 2, Y(py) + cs / 2, cs * 0.42, loc.dir, mini ? '#ffcf6b' : '#b0331e');
 }
 
+export type MarkShape = 'rond' | 'carre' | 'losange' | 'anneau';
+/** Forme de chaque repère de la carte : jamais la couleur seule. */
+export const MARKS = { coffre: 'carre', fontaine: 'rond', autel: 'losange', passage: 'anneau' } as const satisfies Record<string, MarkShape>;
+/** Légende de la carte complète, avec les mêmes formes. */
+export const MAP_LEGEND = '▲ montée · ▼ descente · ■ coffre · ● fontaine · ◆ autel · ◎ passage · ! ennemi redoutable · ✎ note · ⚿ serrure · ⚷ clé';
+
 function drawMark(g: CanvasRenderingContext2D, s: GameState, f: Floor, x: number, y: number, X: number, Y: number, cs: number, zc: string): void {
   const t = tile(f, x, y);
   const p = progressOf(s, f);
   const k = cellKey(x, y);
   const m = cs / 2;
-  const dot = (color: string, r = 0.22): void => {
+  // chaque repère a sa forme en plus de sa couleur (lisible par les daltoniens)
+  const dot = (color: string, r = 0.22, shape: MarkShape = 'rond'): void => {
     g.fillStyle = color;
     g.beginPath();
-    g.arc(X + m, Y + m, cs * r, 0, Math.PI * 2);
+    const R = cs * r;
+    if (shape === 'carre') g.rect(X + m - R, Y + m - R, R * 2, R * 2);
+    else if (shape === 'losange') {
+      g.moveTo(X + m, Y + m - R * 1.25);
+      g.lineTo(X + m + R * 1.25, Y + m);
+      g.lineTo(X + m, Y + m + R * 1.25);
+      g.lineTo(X + m - R * 1.25, Y + m);
+      g.closePath();
+    } else g.arc(X + m, Y + m, R, 0, Math.PI * 2);
     g.fill();
+    if (shape === 'anneau') {
+      g.fillStyle = '#14110f';
+      g.beginPath();
+      g.arc(X + m, Y + m, R * 0.5, 0, Math.PI * 2);
+      g.fill();
+    }
   };
   const glyph = (ch: string, color: string): void => {
     g.fillStyle = color;
@@ -112,16 +133,16 @@ function drawMark(g: CanvasRenderingContext2D, s: GameState, f: Floor, x: number
     }
   } else if (t === '<') glyph('▲', INK);
   else if (t === '>') glyph('▼', '#8a2a14');
-  else if (t === 'A') dot(zc, 0.3);
-  else if (t === 'F') dot('#3a8ad0', 0.28);
-  else if (t === 'C' && !p.chests.includes(k)) dot('#c08a2a', 0.24);
+  else if (t === 'A') dot(zc, 0.3, MARKS.autel);
+  else if (t === 'F') dot('#3a8ad0', 0.28, MARKS.fontaine);
+  else if (t === 'C' && !p.chests.includes(k)) dot('#c08a2a', 0.22, MARKS.coffre);
   else if (t === 'T' && p.opened.includes(k)) glyph('×', '#8a2a14');
   else if (t === 'R') glyph('↻', '#5a3a6a');
   const o = f.objects.get(k);
   if (!o) return;
   switch (o.obj.kind) {
     case 'chest':
-      if (!p.chests.includes(k)) dot('#d8a030', 0.26);
+      if (!p.chests.includes(k)) dot('#d8a030', 0.22, MARKS.coffre);
       break;
     case 'lever':
       glyph(p.levers.includes(k) ? '⊥' : '⊤', '#3a3a44');
@@ -137,7 +158,7 @@ function drawMark(g: CanvasRenderingContext2D, s: GameState, f: Floor, x: number
       glyph('$', '#2a6a2a');
       break;
     case 'teleport':
-      dot('#7a5ad0', 0.26);
+      dot('#7a5ad0', 0.28, MARKS.passage);
       break;
     case 'fixed':
       if (!p.fixed.includes(o.obj.id)) glyph(o.obj.boss ? '☠' : '!', '#a0200c');

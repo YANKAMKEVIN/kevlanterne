@@ -4,9 +4,10 @@ import { AFFIX_BY_KEY, BASE_BY_ID, CONSUMABLE_IDS, MAX_TIER, UNIQUE_BY_ID } from
 import { derive, SLOTS } from './heroes';
 import { makeName } from './items';
 import { getFloor, tile } from './floor';
+import { GUIDE_FLAG } from './guide';
 import type { Affix, ClassId, ConsumableId, Difficulty, FloorProgress, GameState, Hero, Item, Rarity, Slot } from './types';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SLOT_COUNT = 3;
 export const slotKey = (n: number): string => `kevlanterne.slot.${n}`;
 export const backupKey = (n: number): string => `kevlanterne.slot.${n}.bak`;
@@ -56,7 +57,7 @@ export function decode(raw: string): SaveFile {
 
 /**
  * v1 (préversion) : lanterne = nombre, primes { active, done }, pas de boutique
- * ni de graine d’Abîme. v2 : format actuel.
+ * ni de graine d’Abîme. v2 : sans drapeau de premier geste guidé. v3 : format actuel.
  */
 export function migrate(input: unknown): Loose {
   if (!isObj(input)) throw new SaveError('Données absentes');
@@ -72,6 +73,15 @@ export function migrate(input: unknown): Loose {
     g.shop = [];
     g.abyssSeed = typeof g.seed === 'number' ? g.seed : 1;
     d = { version: 2, savedAt: d.savedAt ?? 0, game: g };
+  }
+  if (d.version === 2) {
+    // partie commencée avant le premier geste guidé : la main ne s’affiche que si l’équipe n’a jamais marché
+    const g: Loose = isObj(d.game) ? { ...d.game } : {};
+    const flags: Loose = isObj(g.flags) ? { ...g.flags } : {};
+    const stats = isObj(g.stats) ? g.stats : {};
+    if (typeof stats.steps === 'number' && stats.steps > 0) flags[GUIDE_FLAG] = true;
+    g.flags = flags;
+    d = { version: 3, savedAt: d.savedAt ?? 0, game: g };
   }
   return d;
 }

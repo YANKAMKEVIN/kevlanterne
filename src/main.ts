@@ -3,6 +3,7 @@ import '@fontsource/cinzel/700.css';
 import '@fontsource/alegreya-sans/400.css';
 import '@fontsource/alegreya-sans/700.css';
 import './ui/styles.css';
+import './ui/grille.css';
 import { App } from './game/app';
 import { browserStore } from './game/settings';
 import type { GameState } from './core/types';

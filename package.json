@@ -1,6 +1,6 @@
 {
   "name": "kevlanterne",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Lanterne Noire — dungeon crawler en vue subjective, case par case, équipe de quatre",
   "type": "module",

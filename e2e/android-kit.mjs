@@ -99,7 +99,7 @@ export async function tapOn(page, sel, { holdMs = 0, background = false, fx = 0.
 
 /** Diagnostic d'un échec : fenêtre qui a le focus et dernières lignes utiles du journal. */
 export async function diag(what) {
-  const focus = (await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')).trim().replace(/\s+/g, ' ');
+  const focus = `${await sh('dumpsys activity activities | grep -E "topResumedActivity" | head -1')} ${await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')}`.trim().replace(/\s+/g, ' ');
   const tag = PKG.split('.').pop();
   const re = new RegExp(`Capacitor/AppPlugin|Capacitor/Console|Firing change|backButton|ANR in|not responding|AndroidRuntime|Fatal signal|lowmemorykiller|lmkd|chromium.*(crash|Renderer)|has died|ActivityTaskManager.*(${tag}|finish)|${tag}.*(died|Kill)|InputDispatcher.*(drop|focus)|${tag.toUpperCase()}`);
   const log = (await sh('logcat -d -v time'))
@@ -146,7 +146,12 @@ export async function rotate(page, r) {
 
 /** L'appli est-elle encore au premier plan ? */
 export async function inForeground() {
-  // Fenêtre qui a le focus (plus sûr que la liste des activités, qui garde la dernière reprise).
+  // Activité au premier plan (topResumedActivity : l'activité reprise en ce moment, pas la
+  // dernière reprise). Le focus des fenêtres ne suffit pas : sur l'émulateur lent, le lanceur
+  // garde parfois le focus alors que l'appli est devant et reçoit les touches ; relancer
+  // l'activité pour rien la met en pause puis la reprend, et la partie se met en pause.
+  const top = await sh('dumpsys activity activities | grep -E "topResumedActivity" | head -1');
+  if (top.trim()) return top.includes(PKG);
   return (await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')).includes(PKG);
 }
 

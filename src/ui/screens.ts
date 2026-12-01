@@ -1,4 +1,4 @@
-import { CLASSES, CLASS_IDS, DEFAULT_PARTY } from '../data/classes';
+import { CLASSES, CLASS_IDS, defaultPicks } from '../data/classes';
 import { DIFFICULTY } from '../core/fighter';
 import { readSlot, SLOT_COUNT, type Store } from '../core/save';
 import type { ClassId, Difficulty } from '../core/types';
@@ -7,32 +7,40 @@ import { backdrop } from './art';
 import { append, clear, h, modal } from './dom';
 import { crest } from './heroCard';
 import { keepFocus } from './focus';
-
-export const VERSION = '1.0.0';
+import { VERSION } from '../native/version';
 
 export interface TitleHandlers {
   continue: (slot: number) => void;
+  /** Départ rapide d’un nouveau joueur, sans création ni prologue. */
+  play: () => void;
   newGame: (slot: number) => void;
   options: () => void;
 }
 
-/** Écran titre : fond peint, logo, menu. */
+/**
+ * Écran titre : fond peint, logo, un seul gros bouton d’action sous le pouce
+ * (« Jouer » pour un nouveau joueur, « Continuer » sinon), le reste en boutons
+ * discrets.
+ */
 export function titleScreen(store: Store, lastSlot: number, hd: TitleHandlers): HTMLElement {
   const slots = Array.from({ length: SLOT_COUNT }, (_, i) => readSlot(store, i));
   const last = slots[lastSlot]?.file ? lastSlot : slots.findIndex((x) => x.file);
-  const menu = h('div.menu');
+  const main =
+    last >= 0
+      ? h('button.btn.primary.cta', { onclick: () => (audio.unlock(), hd.continue(last)), 'data-btn': 'continue' }, 'Continuer')
+      : h('button.btn.primary.cta', { onclick: () => (audio.unlock(), hd.play()), 'data-btn': 'play' }, 'Jouer');
+  const more = h('div.menu-more');
   const el = h(
     'div.screen.title-screen',
     {},
     backdrop('title'),
     h('div.title-block', {}, h('div.logo', {}, 'Lanterne Noire', h('small', {}, 'Les Profondeurs de Morne'))),
-    menu,
+    h('div.menu', {}, main, more),
     h('div.version', {}, `v${VERSION}`),
   );
-  if (last >= 0) menu.append(h('button.btn.primary', { onclick: () => (audio.unlock(), hd.continue(last)), 'data-btn': 'continue' }, 'Continuer'));
-  append(menu, [
-    h('button.btn', { class: last >= 0 ? '' : 'primary', onclick: () => (audio.unlock(), pickSlot(el, store, 'new', hd)), 'data-btn': 'new' }, 'Nouvelle partie'),
-    slots.some((x) => x.file) ? h('button.btn', { onclick: () => (audio.unlock(), pickSlot(el, store, 'load', hd)), 'data-btn': 'load' }, 'Charger') : null,
+  append(more, [
+    h('button.btn.ghost', { onclick: () => (audio.unlock(), pickSlot(el, store, 'new', hd)), 'data-btn': 'new' }, 'Nouvelle partie'),
+    slots.some((x) => x.file) ? h('button.btn.ghost', { onclick: () => (audio.unlock(), pickSlot(el, store, 'load', hd)), 'data-btn': 'load' }, 'Charger') : null,
     h('button.btn.ghost', { onclick: () => (audio.unlock(), hd.options()) }, 'Options'),
   ]);
   return el;
@@ -86,7 +94,7 @@ const DIFF_TEXT: Record<Difficulty, string> = {
 
 /** Création de la Compagnie : quatre héros, six classes, difficulté. */
 export function createScreen(onDone: (r: CreateResult) => void, onBack: () => void): HTMLElement {
-  const picks: { cls: ClassId; name: string }[] = DEFAULT_PARTY.map((cls, i) => ({ cls, name: CLASSES[cls].names[i % CLASSES[cls].names.length] ?? CLASSES[cls].name }));
+  const picks: { cls: ClassId; name: string }[] = defaultPicks();
   let sel = 0;
   let diff: Difficulty = 'normal';
   const wrap = h('div.create.panel.ornate');

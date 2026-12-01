@@ -7,6 +7,24 @@ rallumez la Lanterne… puis plongez dans **l’Abîme**, sans fond.
 
 Jouable au clavier, à la manette, à la souris et au doigt (téléphone, tablette). Tout est en français.
 
+## Premiers pas (version 1.2)
+
+- **Accueil à un seul bouton**, sous le pouce (à 75 % de la hauteur) : « Jouer » pour un nouveau joueur,
+  « Continuer » ensuite. « Nouvelle partie » (emplacement, création de la Compagnie, prologue), « Charger » et
+  « Options » restent là, en boutons discrets.
+- **« Jouer » mène au Puits en un toucher** : la Compagnie proposée par défaut (Lame, Gardien, Lumen,
+  Arcaniste), difficulté normale, premier emplacement libre, entrée du premier étage.
+- **Premier pas guidé** : une main fantôme désigne ▲ (ou ↻ si un mur barre la route), la commande s’éclaire et
+  le reste s’assombrit. On touche « à travers » la main. Le guidage s’arrête au premier pas et ne revient
+  plus (drapeau gardé dans la sauvegarde, v3).
+- **Fin de combat** : huit titres de victoire qui changent d’un combat à l’autre (un titre propre aux
+  gardiens), une phrase qui nomme la performance (ennemis, tours, héros à terre, embuscade), les gains, puis
+  la prochaine récompense en dernier, chaque élément arrivant 0,3 s après le précédent (aucun délai en
+  mouvement réduit). Défaite courte : qui restait debout et pourquoi, puis « Retour à Morne » en un toucher.
+- **Lisibilité** : textes à 4,5:1 au moins (mesuré dans le navigateur), chiffres des barres en gras à contour
+  sombre, repères de la carte en formes distinctes (■ coffre, ● fontaine, ◆ autel, ◎ passage), rareté
+  signée (◆ à ◆◆◆, ★), bon et mauvais du journal distincts pour les daltoniens (ΔE ≥ 10).
+
 ## Ce qu’il y a dedans
 
 - **6 classes** (Lame, Gardien, Rôdeuse, Lumen, Arcaniste, Cendreur), 42 compétences, niveau 50 max,
@@ -39,13 +57,15 @@ Jouable au clavier, à la manette, à la souris et au doigt (téléphone, tablet
 
 - TypeScript strict, modules courts (règle ESLint : 400 lignes max par fichier) : `src/core` (règles pures,
   sans DOM), `src/data`, `src/render` (Three.js), `src/ui`, `src/game`, `src/audio`.
-- **Tests** (Vitest, ~349) : RNG, héros, chaque compétence de chaque classe, objets et consommables, combat
+- **Tests** (Vitest, ~390) : RNG, héros, chaque compétence de chaque classe, objets et consommables, combat
   (bouclier, rage des gardiens, fuite), IA des monstres (rangs, provocation, soigneurs), exploration et
   déplacement sur la grille (marche au hasard sur les 12 étages), ville, sauvegarde (corruption, troncature,
-  stockage plein ou interdit, copie de secours, migration v1→v2), commandes, réglages, accessibilité de chaque
+  stockage plein ou interdit, copie de secours, migrations v1→v2→v3), commandes, réglages, accessibilité de chaque
   étage, Abîme, rendu (cache des ressources GPU, lumières proches, densité de pixels), qualité adaptative,
   interfaces dans un vrai DOM (chaque lieu de Morne, pause, options, notes, prologue, marchand, fiche d’équipe),
-  et **parties complètes jouées par un bot** avec plusieurs compositions d’équipe.
+  premier pas guidé (`tests/guide.test.ts`, migration v2→v3 comprise), cartes de résultat (`tests/praise.test.ts`),
+  palette (contrastes et simulation de daltonisme, `tests/palette.test.ts`), accueil et main fantôme dans un DOM
+  (`tests/grilleUi.test.ts`), et **parties complètes jouées par un bot** avec plusieurs compositions d’équipe.
 - **Parcours navigateur** (Playwright, `npm run e2e`, Chromium + SwiftShader) sur le build de production :
   création, ville, achat, descente, déplacements, combat, carte, fiche, sauvegarde + rechargement, partie
   entière jouée par le bot dans l’application réelle, Abîme ; rendu WebGL vérifié sur l’image, pause quand
@@ -53,8 +73,12 @@ Jouable au clavier, à la manette, à la souris et au doigt (téléphone, tablet
   carte/fiche/menu sans défilement horizontal ; **régression visuelle** de six écrans comparés aux captures de
   `e2e/ref/` (`E2E_UPDATE_REF=1` les réécrit après un changement voulu) ; **mesures de perf** (temps d’image,
   mémoire GPU stable sur deux passages des 12 étages, dans `e2e/out/perf.json`). `E2E_PORT` choisit le port,
-  `E2E_ONLY=checks` lance seulement les vérifications ciblées.
-- **Sauvegarde** versionnée (v2), somme de contrôle, copie de secours automatique, assainissement des
+  `E2E_ONLY=checks` lance seulement les vérifications ciblées. **Grille top 10** (`e2e/grille.mjs`,
+  `E2E_ONLY=grille`, téléphone 412 × 915 puis 360 × 640) : bouton d’action d’au moins 240 × 52 px centré entre 72
+  et 79 % de la hauteur, au plus 2 touchers avant de jouer, premier pas en moins de 10 s en touchant sous la main,
+  main disparue ensuite et pour de bon, textes à 4,5:1, cibles d’au moins 44 px (accueil, Puits, combat), carte de
+  victoire en file toutes les 0,3 s.
+- **Sauvegarde** versionnée (v3), somme de contrôle, copie de secours automatique, assainissement des
   données, 3 emplacements, sauvegarde auto (changement d’étage, autels, ville, toutes les minutes, fermeture,
   onglet caché) ; lecture sûre même si le stockage est interdit.
 - **Perf mobile** : géométrie fusionnée par matériau, matériaux et textures partagés (aucune fuite GPU d’un
@@ -73,6 +97,10 @@ Jouable au clavier, à la manette, à la souris et au doigt (téléphone, tablet
 - **CI GitHub Actions** : types, lint, tests, build, parcours navigateur ; déploiement GitHub Pages si tout est vert.
 
 ## À décider par Kevin
+
+- Départ rapide : « Jouer » saute la création et le prologue (toujours accessibles par « Nouvelle partie »).
+  Faut-il montrer le prologue au premier retour à Morne ?
+- Nom public, icône et fiche store (propositions dans la PR de la version 1.2).
 
 - Mémoriser entre deux sessions la baisse de qualité décidée par le mode Automatique (aujourd’hui, chaque
   lancement repart du palier choisi).
