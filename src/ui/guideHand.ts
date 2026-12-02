@@ -42,7 +42,9 @@ export class GuideHand {
     btn.classList.add('guide-target');
     btn.append(this.hand);
     const hint = guideHint(t);
-    this.hint.replaceChildren(h('b', {}, hint.touch), h('small', {}, hint.keys));
+    // L’équivalent clavier ne s’affiche que s’il y a un clavier (souris fine, survol) : jamais sur un téléphone.
+    const clavier = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+    this.hint.replaceChildren(h('b', {}, hint.touch), ...(clavier ? [h('small', {}, hint.keys)] : []));
     btn.parentElement?.append(this.hint);
     this.hud.prepend(this.veil);
     this.hud.classList.add('guiding');

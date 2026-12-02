@@ -1252,7 +1252,8 @@ select option {
     height: 48px;
   }
   .log {
-    bottom: calc(352px + var(--safe-b));
+    /* au-dessus de la consigne de la main (« Touchez ▲ pour avancer »), qui se pose sur le pavé */
+    bottom: calc(392px + var(--safe-b));
   }
   .cmd {
     bottom: calc(168px + var(--safe-b));
@@ -1315,5 +1316,27 @@ select option {
   .btn.small.x,
   .btn.small.ghost {
     min-width: 44px;
+  }
+}
+
+/* Téléphone couché (peu de hauteur) : la colonne d’actions ne tient pas entre l’équipe et le panneau du lieu,
+   elle passait sur « Puits de Morne ». On la couche en rangée, juste sous le panneau du lieu. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .actions {
+    top: calc(104px + var(--safe-t));
+    bottom: auto;
+    flex-direction: row;
+    gap: 6px;
+  }
+  /* le récit reste dans la zone libre, à gauche du pavé de déplacement */
+  .log {
+    left: 12px;
+    right: 240px;
+    width: auto;
+    transform: none;
+  }
+  .actions .icon-btn {
+    width: 48px;
+    height: 48px;
   }
 }
