@@ -125,8 +125,8 @@ async function phone(browser) {
   // Accueil : un seul gros bouton d’action, sous le pouce.
   const cta = await page.locator('.title-screen .cta').boundingBox();
   const centre = (cta.y + cta.height / 2) / H;
-  check(cta.width >= 240 && cta.height >= 52, `grille : bouton « Jouer » de ${Math.round(cta.width)} × ${Math.round(cta.height)} px (au moins 240 × 52)`);
-  check(centre >= 0.72 && centre <= 0.79, `grille : bouton « Jouer » centré à ${(centre * 100).toFixed(1)} % de la hauteur (entre 72 et 79 %)`);
+  check(cta.width >= 240 && cta.height >= 52, `grille : bouton « Allumer » de ${Math.round(cta.width)} × ${Math.round(cta.height)} px (au moins 240 × 52)`);
+  check(centre >= 0.72 && centre <= 0.79, `grille : bouton « Allumer » centré à ${(centre * 100).toFixed(1)} % de la hauteur (entre 72 et 79 %)`);
   check((await page.locator('.title-screen .btn.primary').count()) === 1, 'grille : une seule couleur d’action à l’accueil');
   const lowTitle = await lowContrast(page);
   check(lowTitle.length === 0, `grille : textes de l’accueil à 4,5:1 au moins${lowTitle.length ? ' : ' + lowTitle.join(', ') : ''}`);
@@ -212,10 +212,10 @@ async function phone(browser) {
   await page.screenshot({ path: OUT + 'grille-victoire.png' });
   await page.tap('[data-btn=results-ok]');
 
-  // Retour à l’accueil : « Continuer » remplace « Jouer », et la main ne revient pas.
+  // Retour à l’accueil : « Rallumer » remplace « Allumer », et la main ne revient pas.
   await page.reload();
   await stable(page, '.title-screen .cta');
-  check((await page.locator('.title-screen .cta').getAttribute('data-btn')) === 'continue', 'grille : partie en cours, le bouton d’action devient « Continuer »');
+  check((await page.locator('.title-screen .cta').getAttribute('data-btn')) === 'continue', 'grille : partie en cours, le bouton d’action devient « Rallumer »');
   await page.tap('.title-screen .cta');
   await page.waitForFunction(() => window.__kevlanterne.screen() === 'dungeon', null, { timeout: 15000 });
   await stable(page, '.dpad [data-act=fwd]');

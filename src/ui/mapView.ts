@@ -12,8 +12,11 @@ export interface MapOpts {
   legend?: boolean;
 }
 
-const PAPER = '#d9c8a0';
-const INK = '#2b1d10';
+/** L’épreuve tirée sur papier : os et encre noire, comme le reste de l’interface. */
+const PAPER = '#e6dfcf';
+const INK = '#0c0b0a';
+/** La Compagnie porte la flamme : sa flèche est la seule tache vive de la carte. */
+const FLAMME = '#f08a24';
 
 export function drawMap(c: HTMLCanvasElement, s: GameState, f: Floor, o: MapOpts): void {
   const loc = s.location.kind === 'dungeon' ? s.location : null;
@@ -34,11 +37,11 @@ export function drawMap(c: HTMLCanvasElement, s: GameState, f: Floor, o: MapOpts
   const zone = ZONES[f.zone - 1] ?? ZONES[0];
   const mini = !!R;
   // fond parchemin ou nuit
-  g.fillStyle = mini ? '#0d0b0f' : '#14110f';
+  g.fillStyle = INK;
   g.fillRect(0, 0, c.width, c.height);
   const X = (x: number) => pad + (x - ox) * cs;
   const Y = (y: number) => pad + (y - oy) * cs;
-  const floorCol = mini ? 'rgba(217,200,160,0.85)' : PAPER;
+  const floorCol = mini ? 'rgba(230,223,207,0.85)' : PAPER;
   for (let y = oy; y < oy + rows; y++)
     for (let x = ox; x < ox + cols; x++) {
       if (x < 0 || y < 0 || x >= f.w || y >= f.h) continue;
@@ -47,7 +50,7 @@ export function drawMap(c: HTMLCanvasElement, s: GameState, f: Floor, o: MapOpts
       const k = cellKey(x, y);
       const wall = t === '#' || (t === 'S' && !p.opened.includes(k));
       if (wall) {
-        g.fillStyle = mini ? '#3a3026' : '#5a4a36';
+        g.fillStyle = mini ? '#3a362f' : '#5a5248';
         g.fillRect(X(x), Y(y), cs, cs);
         continue;
       }
@@ -57,7 +60,7 @@ export function drawMap(c: HTMLCanvasElement, s: GameState, f: Floor, o: MapOpts
     }
   // quadrillage léger
   if (!mini && cs >= 10) {
-    g.strokeStyle = 'rgba(43,29,16,0.15)';
+    g.strokeStyle = 'rgba(12,11,10,0.15)';
     g.lineWidth = 1;
     for (let x = 0; x <= cols; x++) {
       g.beginPath();
@@ -72,7 +75,7 @@ export function drawMap(c: HTMLCanvasElement, s: GameState, f: Floor, o: MapOpts
       g.stroke();
     }
   }
-  if (loc) arrow(g, X(px) + cs / 2, Y(py) + cs / 2, cs * 0.42, loc.dir, mini ? '#ffcf6b' : '#b0331e');
+  if (loc) arrow(g, X(px) + cs / 2, Y(py) + cs / 2, cs * 0.42, loc.dir, FLAMME);
 }
 
 export type MarkShape = 'rond' | 'carre' | 'losange' | 'anneau';
@@ -101,7 +104,7 @@ function drawMark(g: CanvasRenderingContext2D, s: GameState, f: Floor, x: number
     } else g.arc(X + m, Y + m, R, 0, Math.PI * 2);
     g.fill();
     if (shape === 'anneau') {
-      g.fillStyle = '#14110f';
+      g.fillStyle = INK;
       g.beginPath();
       g.arc(X + m, Y + m, R * 0.5, 0, Math.PI * 2);
       g.fill();
@@ -109,7 +112,7 @@ function drawMark(g: CanvasRenderingContext2D, s: GameState, f: Floor, x: number
   };
   const glyph = (ch: string, color: string): void => {
     g.fillStyle = color;
-    g.font = `700 ${Math.round(cs * 0.8)}px Cinzel, serif`;
+    g.font = `700 ${Math.round(cs * 0.8)}px "Alegreya Sans", sans-serif`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(ch, X + m, Y + m + 1);
@@ -173,7 +176,7 @@ function arrow(g: CanvasRenderingContext2D, x: number, y: number, r: number, dir
   g.translate(x, y);
   g.rotate((dir * Math.PI) / 2);
   g.fillStyle = color;
-  g.strokeStyle = 'rgba(0,0,0,0.7)';
+  g.strokeStyle = INK;
   g.lineWidth = Math.max(1, r * 0.18);
   g.beginPath();
   g.moveTo(0, -r);

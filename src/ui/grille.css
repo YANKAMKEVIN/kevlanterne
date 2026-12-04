@@ -2,10 +2,6 @@
    premier pas guidé, cartes de résultat en cascade, contrastes et cibles. */
 
 /* ------------------------------------------------------------ contrastes */
-:root {
-  /* texte estompé : 4,5:1 au moins sur le noir chaud et les panneaux */
-  --text-faint: #968872;
-}
 .version {
   color: var(--text-dim);
   text-shadow: 0 1px 3px #000;
@@ -23,11 +19,11 @@
 /* bon et mauvais restent distincts pour les daltoniens (ΔE ≥ 10), et le texte le dit aussi */
 .log .good,
 .st.good {
-  color: #9ee8c0;
+  color: #e6dfcf;
 }
 .log .bad,
 .st.bad {
-  color: #ffa070;
+  color: #f08a24;
 }
 .rar-mark {
   letter-spacing: -0.1em;

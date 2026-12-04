@@ -23,24 +23,24 @@ beforeEach(() => {
 const handlers = () => ({ continue: vi.fn(), play: vi.fn(), newGame: vi.fn(), options: vi.fn() });
 
 describe('accueil', () => {
-  it('nouveau joueur : un seul bouton d’action, « Jouer », qui lance la partie en un toucher', () => {
+  it('nouveau joueur : un seul bouton d’action, « Allumer », qui lance la partie en un toucher', () => {
     const hd = handlers();
     const el = titleScreen(memoryStore(), 0, hd);
     const primary = el.querySelectorAll('.btn.primary');
     expect(primary).toHaveLength(1);
-    expect(primary[0]?.textContent).toBe('Jouer');
+    expect(primary[0]?.textContent).toBe('Allumer');
     (primary[0] as HTMLButtonElement).click();
     expect(hd.play).toHaveBeenCalledTimes(1);
     // la création complète reste là, en bouton discret
     expect(el.querySelector('[data-btn=new]')?.classList.contains('ghost')).toBe(true);
   });
 
-  it('partie en cours : « Continuer » est le seul bouton d’action', () => {
+  it('partie en cours : « Rallumer » est le seul bouton d’action', () => {
     const st = memoryStore();
     writeSlot(st, 1, game());
     const hd = handlers();
     const el = titleScreen(st, 1, hd);
-    expect([...el.querySelectorAll('.btn.primary')].map((b) => b.textContent)).toEqual(['Continuer']);
+    expect([...el.querySelectorAll('.btn.primary')].map((b) => b.textContent)).toEqual(['Rallumer']);
     (el.querySelector('[data-btn=continue]') as HTMLButtonElement).click();
     expect(hd.continue).toHaveBeenCalledWith(1);
     expect(el.querySelector('[data-btn=load]')).not.toBeNull();

@@ -31,8 +31,9 @@ describe('contraste des textes (4,5:1 au moins)', () => {
       for (const [nom, fond] of Object.entries(fonds)) expect(contrast(hex(token(t)), hex(fond)), `--${t} sur ${nom}`).toBeGreaterThanOrEqual(4.5);
     });
   }
-  it('texte sombre du bouton d’action sur tout son dégradé doré', () => {
-    for (const bg of ['#f0b45a', '#b7792e']) expect(contrast(hex('#1b1209'), hex(bg))).toBeGreaterThanOrEqual(4.5);
+  it('texte d’os de la lanterne allumée (bouton d’action) sur sa vitre noire et sous sa lueur', () => {
+    // vitre : noir d’encre ; lueur : la flamme à 22 % sur le noir (theme/boutons.css)
+    for (const bg of [token('noir'), '#38230f']) expect(contrast(hex(token('os')), hex(bg))).toBeGreaterThanOrEqual(4.5);
   });
   it('journal : bon et mauvais lisibles', () => {
     for (const c of [ruleColor('.log .good'), ruleColor('.log .bad')]) expect(contrast(hex(c), hex(token('ink-2')))).toBeGreaterThanOrEqual(4.5);
@@ -41,7 +42,6 @@ describe('contraste des textes (4,5:1 au moins)', () => {
 
 describe('couleurs qui portent une règle : ΔE ≥ 10, même pour les daltoniens', () => {
   const pairs: [string, string, string][] = [
-    ['vie / ferveur (barres)', '#d2483a', '#6f86ff'],
     ['bon / mauvais (jetons)', token('good'), token('bad')],
     ['bon / mauvais (journal)', ruleColor('.log .good'), ruleColor('.log .bad')],
     ['coffre / fontaine (carte)', '#d8a030', '#3a8ad0'],

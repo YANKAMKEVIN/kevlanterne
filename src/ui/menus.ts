@@ -149,7 +149,7 @@ export function pauseMenu(root: HTMLElement, s: GameState, hd: MenuHandlers): vo
 export function optionsModal(root: HTMLElement, st: Settings, apply: (s: Settings) => void, onClose: () => void = () => {}): void {
   const m = modal(root, 'Options', { onClose });
   const grid = h('div.opts');
-  const q = h('select', { style: 'background:var(--ink-3);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px' });
+  const q = h('select.select');
   for (const [v, l] of [['auto', 'Automatique'], ['basse', 'Basse (vieux téléphones)'], ['moyenne', 'Moyenne'], ['haute', 'Haute']]) q.append(h('option', { value: v, selected: st.quality === v }, l));
   q.addEventListener('change', () => apply({ ...st, quality: q.value as Settings['quality'] }));
   const range = (val: number, min: number, max: number, step: number, set: (v: number) => void): HTMLInputElement => {
@@ -190,9 +190,9 @@ export function storyScreen(root: HTMLElement, kind: 'intro' | 'ending', onDone:
           'Mais sous la Lanterne, le Puits continue de descendre. L’Abîme s’est ouvert, et il n’a pas de fond.',
         ];
   let i = 0;
-  const p = h('p', { style: 'font-size:1.25rem;line-height:1.6;max-width:640px;text-align:center;text-shadow:0 2px 8px #000;min-height:6em' });
+  const p = h('p', { style: 'font-size:1.25rem;line-height:1.6;max-width:640px;text-align:center;text-shadow:0 2px 0 #0c0b0a,0 0 10px #0c0b0a;min-height:6em' });
   const next = h('button.btn', { 'data-btn': 'story-next' }, 'Suite');
-  const el = h('div.screen.story', { style: 'z-index:30;background:#050406' }, backdrop(kind === 'intro' ? 'title' : 'ending'), h('div.col', { style: 'position:relative;align-items:center;padding:24px' }, h('h1', { class: 'logo', style: 'font-size:clamp(1.6rem,5vw,3rem)' }, kind === 'intro' ? 'Prologue' : 'Épilogue'), p, next));
+  const el = h('div.screen.story', { style: 'z-index:30;background:#0c0b0a' }, backdrop(kind === 'intro' ? 'title' : 'ending'), h('div.col', { style: 'position:relative;align-items:center;padding:24px' }, h('h1', { class: 'logo', style: 'font-size:clamp(1.6rem,5vw,3rem)' }, kind === 'intro' ? 'Prologue' : 'Épilogue'), p, next));
   const show = (): void => {
     p.textContent = texts[i] ?? '';
     p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600 });

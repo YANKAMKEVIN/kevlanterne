@@ -1,19 +1,28 @@
-import '@fontsource/cinzel/600.css';
-import '@fontsource/cinzel/700.css';
 import '@fontsource/alegreya-sans/400.css';
 import '@fontsource/alegreya-sans/700.css';
 import './ui/styles.css';
 import './ui/grille.css';
+// habillage « gravure noire et une seule flamme » : après la structure, pour la recouvrir
+import './ui/theme/police.css';
+import './ui/theme/gravure.css';
+import './ui/theme/boutons.css';
+import './ui/theme/titre.css';
+import './ui/theme/puits.css';
+import './ui/theme/morne.css';
+import './ui/theme/halo.css';
 import { App } from './game/app';
 import { browserStore } from './game/settings';
 import type { GameState } from './core/types';
 import { descendTo } from './core/explore';
 import { audio } from './audio/audio';
 import { initNatif } from './native/natif';
+import { Halo } from './ui/halo';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ui = document.getElementById('ui') as HTMLElement;
 const app = new App(canvas, ui, browserStore());
+// le halo de la lanterne, posé sur la flamme de chaque écran
+new Halo();
 
 /** Accès de débogage et de test (parcours automatisé de bout en bout). */
 declare global {

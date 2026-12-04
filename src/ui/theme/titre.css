@@ -1,0 +1,227 @@
+/* Lanterne Noire — écran titre : une planche gravée. Le titre en gothique dans le coin haut,
+   comme la légende d’une estampe ; en bas, la lanterne à allumer. */
+.backdrop {
+  /* la peinture devient une taille-douce : gris, contrastée, sombre (calque fixe, calculé une fois) */
+  filter: grayscale(1) contrast(1.3) brightness(0.7);
+}
+.backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(135deg, rgba(12, 11, 10, 0.55) 0 1px, transparent 1px 3px);
+  pointer-events: none;
+}
+.logo {
+  font-family: var(--font-gothique);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--os);
+  text-shadow: none;
+}
+
+.title-screen::before {
+  /* le haut de la planche reste dans l’ombre : le titre s’y lit, os sur noir */
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(12, 11, 10, 0.9) 0%, rgba(12, 11, 10, 0.55) 32%, rgba(12, 11, 10, 0) 58%, rgba(12, 11, 10, 0.5) 100%);
+  pointer-events: none;
+}
+.title-screen .title-block,
+.title-screen .menu,
+.title-screen .version,
+.planche {
+  z-index: 2;
+}
+/* le filet de la cuvette, le numéro de planche et la signature du graveur : rien ne se touche */
+.planche {
+  position: absolute;
+  inset: calc(10px + var(--safe-t)) 10px calc(10px + var(--safe-b));
+  border: 1px solid var(--trait);
+  outline: 1px solid rgba(230, 223, 207, 0.2);
+  outline-offset: -5px;
+  pointer-events: none;
+}
+.planche span {
+  position: absolute;
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--text-dim);
+}
+.planche-no {
+  top: 12px;
+  right: 14px;
+}
+.planche-sig {
+  left: 14px;
+  bottom: 10px;
+}
+.title-screen .version {
+  right: 24px;
+  bottom: calc(20px + var(--safe-b));
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--text-dim);
+  text-shadow: none;
+}
+.title-screen .title-block {
+  position: absolute;
+  left: max(28px, 6vw);
+  right: 28px;
+  top: calc(max(30px, 6vh) + var(--safe-t));
+  margin: 0;
+  text-align: left;
+}
+.title-screen .logo {
+  font-size: clamp(2.6rem, min(18vw, 14vh), 6.5rem);
+  line-height: 0.9;
+}
+.title-screen .logo small {
+  display: inline-block;
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--os);
+  font-family: var(--font);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  text-shadow: none;
+}
+
+/* la lanterne à allumer : la seule flamme de l’écran, sous le pouce */
+.title-screen .menu .btn.cta {
+  min-height: 64px;
+  border-width: 3px 1px;
+  padding-left: 2.2em;
+  font-family: var(--font-gothique);
+  font-size: 2.1rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  box-shadow: none;
+}
+.title-screen .menu .btn.cta::before {
+  left: 0.6em;
+  width: 1.05em;
+  height: 1.05em;
+  margin-top: -0.58em;
+}
+/* l’anse, au-dessus du chapeau */
+.title-screen .menu .btn.cta::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 26px;
+  height: 11px;
+  margin: 0 0 3px -13px;
+  border: 2px solid var(--os);
+  border-bottom: 0;
+  border-radius: 13px 13px 0 0;
+  pointer-events: none;
+}
+/* Les autres commandes ne sont pas des boutons : ce sont les légendes gravées sous l’estampe,
+   en capitales, posées sur un filet. Hors du halo, le filet est en os atténué ; dedans, il est vif. */
+.title-screen .menu .menu-more {
+  gap: 0 18px;
+}
+.title-screen .menu .menu-more .btn {
+  min-height: 48px;
+  padding: 0.4em 0.2em;
+  border: 0;
+  border-bottom: 1px solid var(--montant);
+  background: none;
+  justify-content: center;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  color: var(--os);
+}
+.title-screen .menu .menu-more .btn::before {
+  /* le fleuron de la légende : un petit losange gravé */
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 0.7em 0.15em 0;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+.title-screen .menu .menu-more .btn:hover,
+.title-screen .menu .menu-more .btn:focus-visible {
+  border-bottom-color: var(--os);
+  border-bottom-width: 2px;
+}
+@media (max-height: 520px) {
+  .planche-sig {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------- récit (prologue) */
+.story .logo {
+  margin-bottom: 6px;
+}
+
+/* ---------------------------------------------------- création d’équipe */
+.slot {
+  background: var(--noir);
+  border-color: var(--trait);
+}
+.slot b,
+.cls b {
+  color: var(--os);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.82rem;
+}
+.slot.sel {
+  border-color: var(--os);
+  box-shadow: inset 0 0 0 1px var(--os);
+}
+.slot input {
+  background: var(--noir);
+  border: 0;
+  border-bottom: 1px solid var(--trait);
+  border-radius: 0;
+  color: var(--os);
+}
+.cls {
+  background: var(--hachure), var(--noir);
+  border-color: var(--trait);
+  color: var(--os);
+}
+.cls:hover {
+  border-color: var(--os);
+}
+.cls.on {
+  border-color: var(--os);
+  box-shadow: inset 0 0 0 1px var(--os);
+}
+.cls p {
+  color: var(--text-dim);
+}
+
+/* ------------------------------------------------------------ médaillon */
+/* gravé : disque noir, anneau hachuré, emblème au trait d’os */
+.crest {
+  background: radial-gradient(circle, var(--noir) 0 56%, rgba(12, 11, 10, 0) 57%), var(--hachure-forte), var(--noir);
+  border: 1px solid var(--os);
+  box-shadow: none;
+}
+.crest svg {
+  stroke: var(--os);
+  filter: none;
+}
+.crest img {
+  filter: grayscale(1) contrast(1.15);
+}
+.crest.ko {
+  filter: none;
+  opacity: 0.45;
+  border-style: dashed;
+}
