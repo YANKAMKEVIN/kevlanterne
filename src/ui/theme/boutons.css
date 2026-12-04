@@ -1,0 +1,138 @@
+/* Lanterne Noire — le bouton est une lanterne vue de face : un chapeau et un socle épais,
+   deux montants fins de chaque côté, la vitre noire entre les deux. La commande principale
+   de chaque écran est la lanterne allumée : elle porte la flamme, la seule. */
+.btn {
+  --montant: var(--trait);
+  position: relative;
+  min-height: 44px;
+  padding: 0.5em 1.25em;
+  border: solid var(--montant);
+  border-width: 2px 1px;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--montant), var(--montant)) 5px 0 / 1px 100% no-repeat,
+    linear-gradient(var(--montant), var(--montant)) calc(100% - 5px) 0 / 1px 100% no-repeat,
+    var(--noir);
+  box-shadow: none;
+  color: var(--os);
+  font-family: var(--font);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: none;
+  transition: transform 0.08s, border-color 0.2s;
+}
+/* dans le halo (survol, appui, clavier), le trait d’os atténué redevient vif */
+.btn:hover,
+.btn:focus-visible,
+.btn:active {
+  --montant: var(--os);
+  filter: none;
+  border-color: var(--os);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:disabled {
+  --montant: var(--trait);
+  opacity: 0.45;
+  border-style: dashed;
+}
+.btn svg.ic {
+  margin-right: 6px;
+}
+
+/* la lanterne allumée */
+.btn.primary {
+  --montant: var(--os);
+  border-width: 3px 1px;
+  border-color: var(--os);
+  padding-left: 2.6em;
+  padding-right: 1.6em;
+  background:
+    linear-gradient(var(--os), var(--os)) 5px 0 / 1px 100% no-repeat,
+    linear-gradient(var(--os), var(--os)) calc(100% - 5px) 0 / 1px 100% no-repeat,
+    radial-gradient(ellipse 60% 120% at 1.6em 55%, rgba(240, 138, 36, 0.22), rgba(240, 138, 36, 0) 70%),
+    var(--noir);
+  color: var(--os);
+  text-shadow: none;
+}
+.btn.primary::before {
+  content: '';
+  position: absolute;
+  left: 0.85em;
+  top: 50%;
+  width: 1.5em;
+  height: 1.5em;
+  margin-top: -0.82em;
+  background: var(--flamme-img) center / contain no-repeat;
+  transform-origin: 50% 90%;
+  animation: flamme-vacille 2.9s ease-in-out infinite;
+  pointer-events: none;
+}
+/* l’anse de la lanterne, au-dessus du chapeau */
+.btn.primary::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 22px;
+  height: 9px;
+  margin: 0 0 3px -11px;
+  border: 2px solid var(--os);
+  border-bottom: 0;
+  border-radius: 11px 11px 0 0;
+  pointer-events: none;
+}
+/* Le mouvement du jeu : la flamme vacille (transform et opacité seulement). */
+@keyframes flamme-vacille {
+  0%, 100% { transform: scale(1, 1) rotate(0deg); opacity: 1; }
+  18% { transform: scale(0.94, 1.06) rotate(-2.5deg); opacity: 0.92; }
+  37% { transform: scale(1.04, 0.95) rotate(1.5deg); opacity: 1; }
+  52% { transform: scale(0.96, 1.08) rotate(3deg); opacity: 0.86; }
+  71% { transform: scale(1.03, 0.97) rotate(-1.5deg); opacity: 0.97; }
+  86% { transform: scale(0.98, 1.03) rotate(1deg); opacity: 0.9; }
+}
+
+/* lanterne sourde : commandes de second rang, même cage, trait plus fin */
+.btn.ghost {
+  border-width: 1px;
+  background:
+    linear-gradient(var(--montant), var(--montant)) 5px 0 / 1px 100% no-repeat,
+    linear-gradient(var(--montant), var(--montant)) calc(100% - 5px) 0 / 1px 100% no-repeat,
+    var(--noir);
+  color: var(--text-dim);
+}
+.btn.ghost:hover,
+.btn.ghost:focus-visible {
+  color: var(--os);
+}
+.btn.small {
+  padding: 0.3em 1.1em;
+  font-size: 0.74rem;
+}
+/* la fuite : un socle en pointillé, sans autre couleur */
+.btn.danger {
+  border-color: var(--montant);
+  border-bottom-style: dotted;
+  color: var(--os);
+}
+.btn.small.x {
+  padding: 0;
+  min-width: 48px;
+  min-height: 48px;
+}
+.btn.small.x svg.ic,
+.btn.small.ghost > svg.ic:only-child {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn.primary::before {
+    animation: none;
+  }
+  .btn {
+    transition: none;
+  }
+}

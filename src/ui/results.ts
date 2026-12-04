@@ -1,5 +1,4 @@
 import { RARITY_NAMES } from '../data/items';
-import { CLASSES } from '../data/classes';
 import { skill as skillDef } from '../data/skills';
 import type { Battle } from '../core/battleCore';
 import type { BattleOutcome } from '../core/battleFlow';
@@ -44,7 +43,7 @@ export function resultsCard(root: HTMLElement, s: GameState, o: BattleOutcome, o
     for (const lu of o.levelUps) {
       const hero = s.party.find((x) => x.id === lu.hero);
       if (!hero) continue;
-      add(h('div.item', {}, h('div', {}, h('div.nm', { style: `color:${CLASSES[hero.cls].color}` }, `${hero.name} atteint le niveau ${lu.level} !`), lu.learned.length ? h('div.bon', {}, `Nouvelle compétence : ${lu.learned.map((id) => skillDef(id).name).join(', ')}`) : null)));
+      add(h('div.item', {}, h('div', {}, h('div.nm', {}, `${hero.name} atteint le niveau ${lu.level} !`), lu.learned.length ? h('div.bon', {}, `Nouvelle compétence : ${lu.learned.map((id) => skillDef(id).name).join(', ')}`) : null)));
     }
     if (o.levelUps.length) audio.play('level');
     if (o.items.length) {
@@ -52,7 +51,7 @@ export function resultsCard(root: HTMLElement, s: GameState, o: BattleOutcome, o
       for (const it of o.items) add(itemLine(it, [h('span.faint', {}, RARITY_NAMES[it.rarity] ?? '')]));
       if (o.items.some((it) => it.rarity >= 3)) audio.play('chest');
     }
-    if (o.wick) add(h('p', { style: 'color:var(--gold-hi);font-family:var(--font-title)' }, `Mèche de la Lanterne Noire retrouvée (${o.wick}/4) !`));
+    if (o.wick) add(h('p.meche-retrouvee', {}, `Mèche de la Lanterne Noire retrouvée (${o.wick}/4) !`));
     if (lines.next) add(h('p.next-reward', { 'data-praise': 'next' }, lines.next));
   }
   const ok = h('button.btn.primary', { onclick: () => m.close(), 'data-btn': 'results-ok' }, win ? 'Continuer' : 'Retour à Morne');

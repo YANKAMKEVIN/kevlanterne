@@ -17,23 +17,28 @@ export interface TitleHandlers {
   options: () => void;
 }
 
+/** Le verbe du jeu : on ne « joue » pas, on allume la lanterne (et on la rallume quand une partie attend). */
+export const VERBE = { nouveau: 'Allumer', reprise: 'Rallumer' } as const;
+
 /**
- * Écran titre : fond peint, logo, un seul gros bouton d’action sous le pouce
- * (« Jouer » pour un nouveau joueur, « Continuer » sinon), le reste en boutons
- * discrets.
+ * Écran titre : une planche gravée (filet, numéro de planche, signature), le titre en
+ * gothique dans le coin, et une seule grosse commande sous le pouce : la lanterne à
+ * allumer (« Allumer » pour un nouveau joueur, « Rallumer » sinon). Elle porte la flamme
+ * de l’écran, sur laquelle le halo vient se poser ; le reste est en lanternes sourdes.
  */
 export function titleScreen(store: Store, lastSlot: number, hd: TitleHandlers): HTMLElement {
   const slots = Array.from({ length: SLOT_COUNT }, (_, i) => readSlot(store, i));
   const last = slots[lastSlot]?.file ? lastSlot : slots.findIndex((x) => x.file);
   const main =
     last >= 0
-      ? h('button.btn.primary.cta', { onclick: () => (audio.unlock(), hd.continue(last)), 'data-btn': 'continue' }, 'Continuer')
-      : h('button.btn.primary.cta', { onclick: () => (audio.unlock(), hd.play()), 'data-btn': 'play' }, 'Jouer');
+      ? h('button.btn.primary.cta', { onclick: () => (audio.unlock(), hd.continue(last)), 'data-btn': 'continue', 'data-halo': '1' }, VERBE.reprise)
+      : h('button.btn.primary.cta', { onclick: () => (audio.unlock(), hd.play()), 'data-btn': 'play', 'data-halo': '1' }, VERBE.nouveau);
   const more = h('div.menu-more');
   const el = h(
     'div.screen.title-screen',
     {},
     backdrop('title'),
+    h('div.planche', { 'aria-hidden': 'true' }, h('span.planche-no', {}, 'Pl. I'), h('span.planche-sig', {}, 'Morne, del. et sculp.')),
     h('div.title-block', {}, h('div.logo', {}, 'Lanterne Noire', h('small', {}, 'Les Profondeurs de Morne'))),
     h('div.menu', {}, main, more),
     h('div.version', {}, `v${VERSION}`),
@@ -98,7 +103,7 @@ export function createScreen(onDone: (r: CreateResult) => void, onBack: () => vo
   let sel = 0;
   let diff: Difficulty = 'normal';
   const wrap = h('div.create.panel.ornate');
-  const el = h('div.screen', {}, backdrop('title'), h('div.overlay', { style: 'background:rgba(5,4,7,0.7)' }, wrap));
+  const el = h('div.screen', {}, backdrop('title'), h('div.overlay', {}, wrap));
 
   const render = (): void => keepFocus(wrap, draw);
   const draw = (): void => {
@@ -118,7 +123,7 @@ export function createScreen(onDone: (r: CreateResult) => void, onBack: () => vo
           'div.slot',
           { class: i === sel ? 'sel' : '', onclick: () => ((sel = i), render()), 'data-slot': i },
           crest(p.cls, true),
-          h('b', { style: `color:${CLASSES[p.cls].color}` }, CLASSES[p.cls].name),
+          h('b', {}, CLASSES[p.cls].name),
           input,
           h('span.faint', { style: 'font-size:0.75rem' }, CLASSES[p.cls].row === 'front' ? 'Rang avant' : 'Rang arrière'),
         ),
@@ -144,7 +149,7 @@ export function createScreen(onDone: (r: CreateResult) => void, onBack: () => vo
             'data-cls': id,
           },
           crest(id),
-          h('div', {}, h('b', { style: `color:${c.color};font-family:var(--font-title)` }, c.name), h('div.faint', { style: 'font-size:0.78rem' }, c.role), h('p', {}, c.desc)),
+          h('div', {}, h('b', {}, c.name), h('div.faint', { style: 'font-size:0.78rem' }, c.role), h('p', {}, c.desc)),
         ),
       );
     }
