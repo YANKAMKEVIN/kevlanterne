@@ -59,9 +59,9 @@ try {
   await until(page, 'le jeu démarre', () => window.__kevlanterne?.screen() === 'title' && !!document.querySelector('[data-btn=new]') && !!document.getElementById('loader')?.classList.contains('done'), 120000);
   check(true, `appli ouverte et écran titre affiché en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   // Charge les polices depuis les fichiers de l'appli (elles ne sont lues qu'à leur premier usage).
-  await page.evaluate(() => Promise.all(['700 20px Cinzel', '400 20px "Alegreya Sans"'].map((f) => document.fonts.load(f))).then(() => document.fonts.ready)).catch(() => {});
+  await page.evaluate(() => Promise.all(['700 20px UnifrakturCook', '400 20px "Alegreya Sans"', '700 20px "Alegreya Sans"'].map((f) => document.fonts.load(f))).then(() => document.fonts.ready)).catch(() => {});
   check(
-    await page.evaluate(() => ['Cinzel', 'Alegreya Sans'].every((n) => [...document.fonts].some((f) => f.family.replace(/"/g, '') === n && f.status === 'loaded'))),
+    await page.evaluate(() => ['UnifrakturCook', 'Alegreya Sans'].every((n) => [...document.fonts].some((f) => f.family.replace(/"/g, '') === n && f.status === 'loaded'))),
     'polices embarquées chargées (hors ligne)',
   );
   check(await page.evaluate(() => window.Capacitor?.isNativePlatform() && document.documentElement.classList.contains('natif')), 'pont natif Capacitor actif');
@@ -159,9 +159,9 @@ try {
   await shot('6-paysage');
   await rotate(page, 0);
 
-  // « Sauvegarder et quitter » au doigt, « Continuer » proposé au titre, puis sortie.
+  // « Sauvegarder et quitter » au doigt, « Rallumer » proposé au titre, puis sortie.
   await toucherVers(page, 'text=Sauvegarder et quitter', 'titre après « Sauvegarder et quitter »', () => window.__kevlanterne.screen() === 'title');
-  check(await page.evaluate(() => !!document.querySelector('[data-btn=continue]')), 'partie gardée : « Continuer » proposé au titre');
+  check(await page.evaluate(() => !!document.querySelector('[data-btn=continue]')), 'partie gardée : « Rallumer » proposé au titre');
   await sleep(800);
   await back();
   await sleep(2500);
