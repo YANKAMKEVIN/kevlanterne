@@ -1,0 +1,67 @@
+/* Lanterne Noire — le halo : l’interface n’existe que dans la lumière de la lanterne.
+   Un seul calque, déplacé par transform (jamais de filtre ni de masque animé) : au centre
+   une lueur chaude, autour le noir qui retombe. Hors du halo, les commandes gardent leur
+   trait d’os atténué (contraste AA) ; dedans, elles retrouvent l’os vif. */
+.halo {
+  --halo-r: clamp(300px, 46vmax, 520px);
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 40;
+  pointer-events: none;
+  transform: translate3d(50vw, 45vh, 0);
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.4s;
+  will-change: transform;
+}
+.halo::before,
+.halo::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+/* l’ombre : rien au centre, le noir qui retombe au-delà (il n’éteint jamais plus de 15 % : hors du halo,
+   les traits d’os gardent 3:1 et les textes 4,5:1, voir tests/identite.test.ts) */
+.halo::before {
+  left: calc(var(--halo-r) * -1.7);
+  top: calc(var(--halo-r) * -1.7);
+  width: calc(var(--halo-r) * 3.4);
+  height: calc(var(--halo-r) * 3.4);
+  background: radial-gradient(circle closest-side, rgba(12, 11, 10, 0) 0, rgba(12, 11, 10, 0) 36%, rgba(12, 11, 10, 0.15) 100%);
+  box-shadow: 0 0 0 200vmax rgba(12, 11, 10, 0.15);
+}
+/* la lueur : elle respire avec la flamme (opacité seule) */
+.halo::after {
+  left: calc(var(--halo-r) * -0.8);
+  top: calc(var(--halo-r) * -0.8);
+  width: calc(var(--halo-r) * 1.6);
+  height: calc(var(--halo-r) * 1.6);
+  background: radial-gradient(circle closest-side, rgba(240, 138, 36, 0.22), rgba(240, 138, 36, 0.08) 50%, rgba(240, 138, 36, 0) 100%);
+  animation: halo-respire 2.9s ease-in-out infinite;
+}
+@keyframes halo-respire {
+  0%, 100% { opacity: 1; }
+  18% { opacity: 0.86; }
+  37% { opacity: 1; }
+  52% { opacity: 0.74; }
+  71% { opacity: 0.95; }
+  86% { opacity: 0.82; }
+}
+/* Dans le Puits et au combat, le halo est celui de la lanterne du jeu (voir puits.css) :
+   la vue 3D n’est jamais assombrie par l’interface. Une fenêtre ouverte porte son propre halo, fixe. */
+body[data-screen='dungeon'] .halo,
+body[data-screen='battle'] .halo {
+  display: none;
+}
+body:has(.overlay) .halo {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .halo {
+    transition: none;
+  }
+  .halo::after {
+    animation: none;
+  }
+}
