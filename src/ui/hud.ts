@@ -11,6 +11,16 @@ import { drawMap } from './mapView';
 
 export type Tone = 'info' | 'good' | 'bad' | 'lore';
 
+/**
+ * Palier de lueur de l’interface (3 : lanterne pleine, 0 : éteinte). Les traits du HUD suivent la
+ * lanterne du jeu : ils pâlissent quand elle baisse, sans jamais passer sous le contraste requis.
+ */
+export function lueurLevel(ratio: number): 0 | 1 | 2 | 3 {
+  if (ratio >= 0.5) return 3;
+  if (ratio >= 0.18) return 2;
+  return ratio > 0 ? 1 : 0;
+}
+
 /** Interface d’exploration : lieu, boussole, lanterne, minicarte, journal, équipe, commandes. */
 export class Hud {
   readonly el: HTMLElement;
@@ -88,6 +98,8 @@ export class Hud {
     this.lanternFill.style.width = `${Math.max(0, r * 100)}%`;
     this.lanternTxt.textContent = `${Math.ceil(s.lantern.lueur)}`;
     this.lanternEl.classList.toggle('low', r < 0.18);
+    const palier = String(lueurLevel(r));
+    if (this.el.dataset.lueur !== palier) this.el.dataset.lueur = palier;
     this.lanternEl.title = `Lueur de la lanterne : ${Math.ceil(s.lantern.lueur)} / ${cap}`;
     drawMap(this.mini, s, f, { cell: 12, radius: 6 });
     const oilBtn = this.actionsEl.querySelector('[data-act="oil"] span');

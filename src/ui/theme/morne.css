@@ -1,0 +1,75 @@
+/* Lanterne Noire — Morne : les mêmes plaques gravées posées sur le village, sans flou d’arrière-plan. */
+.town-screen .panel {
+  background: var(--hachure), rgba(12, 11, 10, 0.95);
+  backdrop-filter: none;
+}
+.town-head {
+  border-width: 2px 1px;
+}
+.town-head h2 {
+  font-size: 2rem;
+}
+.places {
+  gap: 0;
+}
+.place {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid rgba(230, 223, 207, 0.22);
+  background: none;
+  color: var(--os);
+  min-height: 48px;
+}
+.place:hover {
+  border-color: var(--os);
+}
+.place svg {
+  stroke: var(--os);
+}
+.place b {
+  font-family: var(--font);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--os);
+}
+.place small {
+  color: var(--text-dim);
+}
+/* le lieu où l’on se tient passe en négatif : os plein, encre noire */
+.place.on {
+  border-color: var(--os);
+  background: var(--os);
+  color: var(--noir);
+}
+.place.on b {
+  color: var(--noir);
+}
+.place.on small {
+  color: #3a352d;
+}
+.place.on svg {
+  stroke: var(--noir);
+}
+.place.on:focus-visible {
+  outline-color: var(--flamme);
+  outline-offset: -4px;
+}
+.place-view .item .nm {
+  color: var(--os);
+}
+.item .bon {
+  color: var(--text-dim);
+}
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .places {
+    gap: 0;
+    padding: 6px;
+  }
+  .place {
+    border-bottom: 0;
+    border-right: 1px solid rgba(230, 223, 207, 0.22);
+    padding: 8px 12px;
+  }
+}
