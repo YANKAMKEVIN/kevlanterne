@@ -1,24 +1,29 @@
-/* Lanterne Noire — système visuel : noir chaud, or de lanterne, parchemin. */
+/* Lanterne Noire — structure et mise en page. L’habillage (gravure noire, os, une seule flamme)
+   vit dans src/ui/theme/. */
 :root {
-  --ink: #0b0a0d;
-  --ink-2: #141217;
-  --ink-3: #1d1a20;
-  --line: rgba(232, 196, 128, 0.22);
-  --line-strong: rgba(242, 180, 90, 0.55);
-  --gold: #f2b45a;
-  --gold-hi: #ffd98f;
-  --ember: #e8734a;
-  --blood: #c8443a;
-  --mana: #7f9cff;
-  --text: #eadcc0;
-  --text-dim: #a8997e;
-  --text-faint: #6f6553;
-  --good: #8fd08a;
-  --bad: #ff8a6a;
-  --zone: #8fd6ff;
-  --r: 10px;
-  --shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
-  --font-title: 'Cinzel', 'Times New Roman', serif;
+  /* Les quatre couleurs de la planche : noir d’encre, os, une flamme, cendre. */
+  --noir: #0c0b0a;
+  --os: #e6dfcf;
+  --flamme: #f08a24;
+  --cendre: #5a5248;
+  --ink: #0c0b0a;
+  --ink-2: #131210;
+  --ink-3: #1b1916;
+  /* traits gravés : l’os atténué hors du halo (3:1 au moins sur le noir), l’os vif dedans */
+  --line: rgba(230, 223, 207, 0.5);
+  --line-strong: rgba(230, 223, 207, 0.7);
+  --gold: #e6dfcf;
+  --gold-hi: #e6dfcf;
+  --text: #e6dfcf;
+  --text-dim: #b9b2a4;
+  --text-faint: #968e81;
+  --good: #e6dfcf;
+  --bad: #f08a24;
+  --zone: #e6dfcf;
+  --r: 0px;
+  --shadow: 0 0 0 1px #0c0b0a;
+  --font-gothique: 'UnifrakturCook', 'Alegreya Sans', serif;
+  --font-title: 'Alegreya Sans', system-ui, sans-serif;
   --font: 'Alegreya Sans', system-ui, sans-serif;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);

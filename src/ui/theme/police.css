@@ -1,0 +1,9 @@
+/* UnifrakturCook (OFL, voir src/assets/fonts/UnifrakturCook-OFL.txt), embarquée : le jeu tourne hors ligne.
+   Réservée au titre et aux grands intitulés ; le texte courant reste en Alegreya Sans. */
+@font-face {
+  font-family: 'UnifrakturCook';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../../assets/fonts/unifrakturcook-latin-700.woff2') format('woff2');
+}
