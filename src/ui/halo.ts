@@ -1,8 +1,10 @@
 /**
- * Le halo de la lanterne : l’interface n’existe que dans sa lumière. Un seul calque fixe
- * (voir theme/halo.css), déplacé par `transform` : il suit la souris, le doigt ou le focus
- * du clavier, et revient se poser sur la flamme de l’écran quand on en change. Rien n’est
- * calculé par image ; avec « mouvement réduit », le halo reste posé et ne suit plus rien.
+ * Le halo de la lanterne : l’interface n’existe que dans sa lumière. Un seul calque fixe à la
+ * taille de l’écran (voir theme/halo.css), dont le centre est donné par deux variables CSS : il
+ * vient où l’on touche, suit la souris ou le focus du clavier, et revient se poser sur la flamme
+ * de l’écran quand on en change. Aucune animation : le calque n’est repeint que lorsqu’il change
+ * de place (le rendu logiciel de l’émulateur Android ne recompose rien entre deux touchers).
+ * Avec « mouvement réduit », le halo reste posé et ne suit plus rien.
  */
 
 export interface Point {
@@ -59,7 +61,8 @@ export class Halo {
     const p = { x: Math.round(x), y: Math.round(y) };
     if (p.x === this.at.x && p.y === this.at.y) return;
     this.at = p;
-    this.el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
+    this.el.style.setProperty('--hx', `${p.x}px`);
+    this.el.style.setProperty('--hy', `${p.y}px`);
   }
 
   /** Ramène le halo sur la flamme de l’écran (`[data-halo]`), ou vers le centre. */

@@ -143,6 +143,8 @@ describe('mouvement : la flamme vacille, et rien ne bouge en mouvement réduit',
 });
 
 describe('le halo', () => {
+  /** Centre du halo, tel que posé dans ses variables CSS. */
+  const at = (h: Halo): string => `${h.el.style.getPropertyValue('--hx')} ${h.el.style.getPropertyValue('--hy')}`;
   let rm = false;
   beforeEach(() => {
     document.body.innerHTML = '';
@@ -156,35 +158,37 @@ describe('le halo', () => {
     expect(haloRepos({ left: 20, top: 600, width: 300, height: 60 }, 360, 800)).toEqual({ x: 170, y: 630 });
     expect(haloRepos(null, 360, 800)).toEqual({ x: 180, y: 360 });
   });
-  it('un seul calque décoratif, déplacé par transform, qui ne prend aucun toucher', () => {
+  it('un seul calque décoratif, fixe, sans animation, déplacé par deux variables, qui ne prend aucun toucher', () => {
     const css = theme['halo.css'] as string;
     expect(css).toMatch(/\.halo \{[^}]*position: fixed/);
     expect(css).toMatch(/\.halo \{[^}]*pointer-events: none/);
     expect(css).not.toMatch(/filter|mask/);
+    // rien ne repeint le halo entre deux touchers : ni animation, ni transition, ni ombre géante
+    expect(css).not.toMatch(/(animation|transition|box-shadow|will-change):/);
     const halo = new Halo(document, window);
     expect(document.querySelectorAll('.halo')).toHaveLength(1);
     expect(halo.el.getAttribute('aria-hidden')).toBe('true');
     halo.moveTo(100.4, 250.6);
-    expect(halo.el.style.transform).toBe('translate3d(100px, 251px, 0)');
+    expect(at(halo)).toBe('100px 251px');
     halo.dispose();
     expect(document.querySelector('.halo')).toBeNull();
   });
   it('suit la souris ; au doigt, vient où l’on touche', () => {
     const halo = new Halo(document, window);
     window.dispatchEvent(Object.assign(new Event('pointermove'), { pointerType: 'mouse', clientX: 40, clientY: 50 }));
-    expect(halo.el.style.transform).toBe('translate3d(40px, 50px, 0)');
+    expect(at(halo)).toBe('40px 50px');
     window.dispatchEvent(Object.assign(new Event('pointermove'), { pointerType: 'touch', clientX: 90, clientY: 90 }));
-    expect(halo.el.style.transform).toBe('translate3d(40px, 50px, 0)');
+    expect(at(halo)).toBe('40px 50px');
     window.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType: 'touch', clientX: 90, clientY: 90 }));
-    expect(halo.el.style.transform).toBe('translate3d(90px, 90px, 0)');
+    expect(at(halo)).toBe('90px 90px');
     halo.dispose();
   });
   it('reste posé en mouvement réduit, et s’efface dans le Puits et au combat', () => {
     rm = true;
     const halo = new Halo(document, window);
-    const avant = halo.el.style.transform;
+    const avant = at(halo);
     window.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType: 'touch', clientX: 5, clientY: 5 }));
-    expect(halo.el.style.transform).toBe(avant);
+    expect(at(halo)).toBe(avant);
     document.body.dataset.screen = 'dungeon';
     expect(halo.actif).toBe(false);
     document.body.dataset.screen = 'town';
