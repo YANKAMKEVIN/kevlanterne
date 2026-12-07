@@ -1,0 +1,29 @@
+/* Lanterne Noire — le halo : l’interface n’existe que dans la lumière de la lanterne.
+   Un seul calque à la taille de l’écran, peint une fois : au centre une lueur chaude, autour le noir
+   qui retombe. Il ne bouge que lorsqu’on touche, clique ou change de commande (deux variables
+   --hx/--hy, posées par ui/halo.ts) ; aucune animation, aucune transition, rien de recalculé par
+   image. Hors du halo, les commandes gardent leur trait d’os atténué (contraste AA) ; dedans, elles
+   retrouvent l’os vif. */
+.halo {
+  --halo-r: clamp(300px, 46vmax, 520px);
+  --hx: 50vw;
+  --hy: 45vh;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  /* dessus : la lueur de la flamme ; dessous : l’ombre (rien au centre, il n’éteint jamais plus de 15 % :
+     hors du halo, les traits d’os gardent 3:1 et les textes 4,5:1, voir tests/identite.test.ts) */
+  background:
+    radial-gradient(circle calc(var(--halo-r) * 0.8) at var(--hx) var(--hy), rgba(240, 138, 36, 0.22), rgba(240, 138, 36, 0.08) 50%, rgba(240, 138, 36, 0) 100%),
+    radial-gradient(circle calc(var(--halo-r) * 1.7) at var(--hx) var(--hy), rgba(12, 11, 10, 0) 0, rgba(12, 11, 10, 0) 36%, rgba(12, 11, 10, 0.15) 100%);
+}
+/* Dans le Puits et au combat, le halo est celui de la lanterne du jeu (voir puits.css) :
+   la vue 3D n’est jamais assombrie par l’interface. Une fenêtre ouverte porte son propre halo, fixe. */
+body[data-screen='dungeon'] .halo,
+body[data-screen='battle'] .halo,
+body:has(.overlay) .halo {
+  display: none;
+}

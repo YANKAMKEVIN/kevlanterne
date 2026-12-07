@@ -1,0 +1,334 @@
+/* Lanterne Noire — dans le Puits et au combat : plaques gravées, et le halo est celui de la
+   lanterne du jeu. Plus la lueur baisse, plus les traits de l’interface s’éteignent (jamais sous
+   3:1 : une commande ne disparaît pas) ; l’huile les ravive. La jauge de lueur est la seule flamme. */
+.hud {
+  --trait: rgba(230, 223, 207, 0.8);
+}
+.hud[data-lueur='2'] {
+  --trait: rgba(230, 223, 207, 0.62);
+}
+.hud[data-lueur='1'] {
+  --trait: rgba(230, 223, 207, 0.5);
+}
+.hud[data-lueur='0'] {
+  --trait: rgba(230, 223, 207, 0.44);
+}
+.hud .panel,
+.hud .btn {
+  transition: border-color 0.8s;
+}
+
+/* ----------------------------------------------------- lieu et lanterne */
+.where {
+  padding: 9px 14px 10px;
+  border-width: 2px 1px;
+}
+.where .name {
+  font-family: var(--font-gothique);
+  font-size: 1.4rem;
+  line-height: 1.1;
+  letter-spacing: 0;
+  color: var(--os);
+}
+.where .sub {
+  color: var(--text-dim);
+}
+.compass {
+  gap: 4px;
+  font-family: var(--font);
+  font-weight: 700;
+}
+.compass span {
+  color: var(--text-faint);
+  border-bottom: 2px solid transparent;
+}
+.compass span.on {
+  color: var(--os);
+  border-bottom-color: var(--os);
+  text-shadow: none;
+}
+.lantern .bar {
+  height: 9px;
+  border-radius: 0;
+  border: 1px solid var(--trait);
+  background: repeating-linear-gradient(135deg, rgba(230, 223, 207, 0.3) 0 1px, transparent 1px 3px), var(--noir);
+}
+.lantern .fill {
+  background: var(--flamme);
+  box-shadow: none;
+}
+.lantern svg.ic {
+  color: var(--flamme);
+}
+.lantern .dim {
+  color: var(--os);
+  font-weight: 700;
+}
+/* l’œil de la lanterne sourde : la minicarte reste ronde, cerclée d’un double filet */
+.minimap {
+  border-color: var(--os);
+  box-shadow: inset 0 0 0 3px var(--noir), inset 0 0 0 4px var(--trait);
+  background: var(--noir);
+}
+
+/* --------------------------------------------------------------- récit */
+.log .lore {
+  color: var(--os);
+}
+
+/* -------------------------------------------------------------- équipe */
+.hero {
+  border-width: 1px;
+  background: var(--noir);
+}
+.hero.active {
+  border-color: var(--os);
+  box-shadow: inset 0 0 0 1px var(--os);
+}
+/* au combat, celui qui agit tient la lanterne : la flamme passe de main en main (fixe : en partie,
+   rien ne bouge au-dessus de la vue 3D) */
+.hero.active::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  top: -13px;
+  width: 22px;
+  height: 22px;
+  background: var(--flamme-img) center / contain no-repeat;
+  pointer-events: none;
+}
+.hero .nm {
+  color: var(--os);
+}
+.hero .nm small {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+.hero .row-tag {
+  font-size: 0.75rem;
+}
+/* vie : os plein ; ferveur : os hachuré. La forme les distingue, pas la couleur. */
+.bar2 {
+  border-radius: 0;
+  border: 1px solid var(--trait);
+  background: var(--noir);
+}
+.bar2 i {
+  border-radius: 0;
+}
+.bar2.hp i {
+  background: var(--os);
+}
+.bar2.mp i {
+  background: repeating-linear-gradient(135deg, #e6dfcf 0 1.5px, #36322c 1.5px 4px);
+}
+.bar2 span {
+  color: var(--os);
+  -webkit-text-stroke: 3px #0c0b0a;
+}
+.hero .bar2 {
+  height: 15px;
+}
+.hero .bar2 span {
+  line-height: 13px;
+  font-size: 0.75rem;
+}
+.st {
+  border-radius: 0;
+  background: var(--noir);
+  border-color: var(--trait);
+  font-size: 0.75rem;
+}
+.st.good {
+  border-color: var(--trait);
+}
+.st.bad {
+  border-color: var(--flamme);
+}
+
+/* ---------------------------------------------------- commandes et pavé */
+.icon-btn,
+.dpad .btn {
+  padding: 0;
+  border-radius: 0;
+  /* trop petites pour deux montants de plus : la vitre seule, chapeau et socle */
+  background: var(--noir);
+}
+.icon-btn {
+  font-family: var(--font);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.icon-btn svg {
+  stroke: var(--os);
+  stroke-width: 1.5;
+}
+.icon-btn span {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--os);
+}
+.dpad .btn {
+  font-size: 1.3rem;
+  letter-spacing: 0;
+}
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .actions .icon-btn {
+    width: 54px;
+    height: 50px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .actions .icon-btn {
+    width: 54px;
+    height: 48px;
+  }
+  /* téléphone couché : le lieu reste assez court pour que la rangée d’actions passe dessous sans le mordre */
+  .where {
+    padding: 5px 12px 6px;
+  }
+  .where .name {
+    font-size: 1.25rem;
+  }
+}
+
+/* ---------------------------------------------------- premier pas guidé */
+.dpad .btn.guide-target {
+  --montant: var(--os);
+  border-color: var(--os);
+  box-shadow: 0 0 0 2px var(--noir), 0 0 0 4px var(--os);
+  animation: none;
+}
+.dpad .btn.guide-target::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border: 1px solid var(--os);
+  pointer-events: none;
+  animation: guide-cerne 1.2s ease-in-out infinite;
+}
+@keyframes guide-cerne {
+  50% { opacity: 0.2; transform: scale(1.08); }
+}
+.guide-hand {
+  fill: var(--os);
+  stroke: var(--noir);
+  filter: none;
+}
+/* la consigne : une légende de gravure, os sur noir sous un filet */
+.guide-hint {
+  padding: 7px 12px 8px;
+  background: var(--noir);
+  border: 0;
+  border-top: 2px solid var(--os);
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--os);
+  font-style: italic;
+}
+.guide-hint b {
+  font-weight: 700;
+}
+.guide-hint small {
+  color: var(--text-dim);
+}
+
+/* ---------------------------------------------------------------- combat */
+.foe-tag {
+  border-radius: 0;
+  border: solid var(--trait);
+  border-width: 2px 0 1px;
+  background: var(--noir);
+  color: var(--os);
+}
+.foe-tag .lvl {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+.foe-tag.pick {
+  border-color: var(--os);
+  box-shadow: none;
+  animation: none;
+}
+.foe-tag.pick::after {
+  content: '';
+  position: absolute;
+  inset: -6px -5px;
+  border: 1px solid var(--os);
+  pointer-events: none;
+  animation: guide-cerne 1s ease-in-out infinite;
+}
+.cmd {
+  border-width: 2px 1px;
+}
+.cmd .who {
+  font-family: var(--font-gothique);
+  font-size: 1.35rem;
+  line-height: 1.1;
+  color: var(--os);
+}
+.cmd .grid .btn {
+  align-items: flex-start;
+  padding: 0.4em 0.9em;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.cmd .btn small {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-dim);
+}
+.cmd .row .btn {
+  font-family: var(--font);
+  font-size: 0.74rem;
+}
+.battle-log {
+  border-width: 2px 0;
+  border-color: var(--os);
+}
+.banner {
+  font-family: var(--font-gothique);
+  font-size: clamp(2rem, 9vw, 3.6rem);
+  letter-spacing: 0.01em;
+  color: var(--os);
+  text-shadow: 0 2px 0 #0c0b0a, 0 0 22px #0c0b0a, 0 0 6px #0c0b0a;
+  animation: banniere 2.2s ease forwards;
+}
+@keyframes banniere {
+  0% { opacity: 0; transform: translateX(-50%) scale(1.12); }
+  20% { opacity: 1; transform: translateX(-50%) scale(1); }
+  80% { opacity: 1; transform: translateX(-50%) scale(1); }
+  100% { opacity: 0; transform: translateX(-50%) scale(1); }
+}
+.float {
+  font-family: var(--font);
+  color: var(--os);
+  text-shadow: 0 2px 0 #0c0b0a, 0 0 10px #0c0b0a;
+}
+.float.heal { color: var(--os); }
+.float.crit { color: var(--flamme); }
+.float.weak { color: var(--flamme); }
+.float.miss { color: var(--text-dim); }
+.float.mp { color: var(--text-dim); }
+
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .foe-tag {
+    font-size: 0.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dpad .btn.guide-target::after,
+  .foe-tag.pick::after,
+  .lantern.low .fill {
+    animation: none;
+  }
+  .banner {
+    animation-timing-function: step-end;
+  }
+  .hud .panel,
+  .hud .btn {
+    transition: none;
+  }
+}
