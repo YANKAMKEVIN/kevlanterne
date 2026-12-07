@@ -68,7 +68,9 @@
   margin-top: -0.82em;
   background: var(--flamme-img) center / contain no-repeat;
   transform-origin: 50% 90%;
-  animation: flamme-vacille 2.9s ease-in-out infinite;
+  /* par à-coups (trois états par étape), comme une flamme qui crachote : entre deux, rien ne change,
+     donc rien n’est recomposé (en rendu logiciel, une flamme fluide recomposait le fond filtré à chaque image) */
+  animation: flamme-vacille 2.9s steps(3, jump-end) infinite;
   pointer-events: none;
 }
 /* l’anse de la lanterne, au-dessus du chapeau */
